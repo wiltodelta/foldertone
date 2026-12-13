@@ -65,6 +65,19 @@ extension View {
   }
 }
 
+/// The leading control that closes a single-view sheet; iOS 26 draws its own close button.
+private struct SheetCloseButton: View {
+  let action: () -> Void
+
+  var body: some View {
+    if #available(iOS 26, *) {
+      Button(role: .close, action: action)
+    } else {
+      Button("Close", systemImage: "xmark", action: action).labelStyle(.iconOnly)
+    }
+  }
+}
+
 private enum AppLinks {
   static let privacy = URL(string: "https://wiltodelta.com/projects/foldertone/privacy/")!
   static let support = URL(string: "https://wiltodelta.com/projects/foldertone/support/")!
@@ -249,7 +262,8 @@ struct LibraryView: View {
   }
 
   private var libraryHeader: some View {
-    VStack(alignment: .leading, spacing: 20) {
+    let count = playlistTracks.count
+    return VStack(alignment: .leading, spacing: 20) {
       HStack {
         Menu {
           Picker("Playlist", selection: $selectedPlaylistID) {
@@ -275,9 +289,11 @@ struct LibraryView: View {
         .accessibilityLabel("Playlist")
         .accessibilityValue(playlistTitle)
         .accessibilityIdentifier("playlistPicker")
-        Text(playlistTracks.count, format: .number).font(.subheadline.monospacedDigit())
+        Text(count, format: .number).font(.subheadline.monospacedDigit())
           .foregroundStyle(
-            Palette.secondaryText)
+            Palette.secondaryText
+          )
+          .accessibilityLabel(Text("\(count) songs"))
         Spacer()
       }
       HStack(spacing: 8) {
@@ -322,9 +338,12 @@ struct LibraryView: View {
         selectedPlaylist == nil ? "Remove from Library" : "Remove from Playlist",
         systemImage: "minus.circle", role: .destructive
       ) { remove(track) }
+      // The library's accent tint would otherwise recolor destructive actions.
+      .tint(.red)
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
       Button("Remove", systemImage: "minus.circle", role: .destructive) { remove(track) }
+        .tint(.red)
     }
   }
 
@@ -454,6 +473,7 @@ struct TrackRow: View {
 }
 
 struct MiniPlayer: View {
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let player: MusicPlayer
   let track: Track
   let open: () -> Void
@@ -464,7 +484,8 @@ struct MiniPlayer: View {
         HStack(spacing: 12) {
           TrackArtwork(track: track).frame(width: 44, height: 44)
           VStack(alignment: .leading, spacing: 3) {
-            Text(track.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+            Text(track.title).font(.subheadline.weight(.semibold))
+              .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
             Text(player.isLoading ? String(localized: "Loading…") : track.displayArtist).font(
               .caption
             ).foregroundStyle(
@@ -477,22 +498,26 @@ struct MiniPlayer: View {
       .buttonStyle(.plain).accessibilityIdentifier("openPlayer")
       // The 44-point frame sits inside the label so the whole target takes the tap;
       // outside it, only the glyph is hittable.
-      Button {
-        player.toggle()
-      } label: {
-        Label(
-          player.isPlaying ? "Pause" : "Play",
-          systemImage: player.isPlaying ? "pause.fill" : "play.fill"
-        )
-        .labelStyle(.iconOnly).font(.title3).frame(width: 44, height: 44).contentShape(.rect)
+      // Icon controls keep their size, as the player's transport does; labels stay available.
+      HStack(spacing: 8) {
+        Button {
+          player.toggle()
+        } label: {
+          Label(
+            player.isPlaying ? "Pause" : "Play",
+            systemImage: player.isPlaying ? "pause.fill" : "play.fill"
+          )
+          .labelStyle(.iconOnly).font(.title3).frame(width: 44, height: 44).contentShape(.rect)
+        }
+        .accessibilityIdentifier("miniPlayPause")
+        Button {
+          player.next()
+        } label: {
+          Label("Next track", systemImage: "forward.end.fill")
+            .labelStyle(.iconOnly).frame(width: 44, height: 44).contentShape(.rect)
+        }
       }
-      .accessibilityIdentifier("miniPlayPause")
-      Button {
-        player.next()
-      } label: {
-        Label("Next track", systemImage: "forward.end.fill")
-          .labelStyle(.iconOnly).frame(width: 44, height: 44).contentShape(.rect)
-      }
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
     .padding(12).musicGlassSurface(cornerRadius: 28)
     // The whole bar takes touches, so a near miss never reaches the track row behind it.
@@ -657,9 +682,7 @@ struct PlayerView: View {
       .background(Palette.background)
       .navigationTitle("Now playing").navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button("Close", systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly)
-        }
+        ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } }
       }
     }
     .sheet(isPresented: $showingQueue) {
@@ -680,7 +703,9 @@ struct PlayerView: View {
         }
         .navigationTitle("Up next")
         .toolbar {
-          ToolbarItem(placement: .topBarTrailing) { Button("Done") { showingQueue = false } }
+          ToolbarItem(placement: .cancellationAction) {
+            SheetCloseButton { showingQueue = false }
+          }
         }
       }
     }
@@ -702,28 +727,27 @@ struct SourceManagerView: View {
   @State private var reconnecting: MusicSource?
   @State private var choosingReplacement = false
   @State private var disconnecting: MusicSource?
-  @State private var viewingRemoved: MusicSource?
   @State private var errorMessage: String?
 
   var body: some View {
+    let sources = library.connections
     NavigationStack {
       List {
-        Section {
-          ForEach(library.connections) { source in
-            VStack(alignment: .leading, spacing: 12) {
-              Label(source.name, systemImage: source.isFolder ? "folder" : "music.note")
-                .font(.headline).foregroundStyle(.primary)
-              ViewThatFits(in: .horizontal) {
-                HStack(spacing: 16) { sourceActions(source) }
-                VStack(alignment: .leading, spacing: 12) { sourceActions(source) }
-              }
-              .font(.subheadline)
-              .buttonStyle(.borderless)
-            }.padding(.vertical, 8)
+        // One section per source, with each action on its own row, as Settings lists them.
+        ForEach(sources) { source in
+          Section {
+            sourceActions(source)
+          } header: {
+            // A source name is shown as the user wrote it, never uppercased.
+            Label(source.name, systemImage: source.isFolder ? "folder" : "music.note")
+              .font(.headline).foregroundStyle(.primary).textCase(nil)
+          } footer: {
+            if source.id == sources.last?.id {
+              Text(
+                "Folders become playlists. Disconnecting a source leaves its original files in Files."
+              )
+            }
           }
-        } footer: {
-          Text(
-            "Folders become playlists. Disconnecting a source leaves its original files in Files.")
         }
         .disabled(library.isRefreshing)
         Section {
@@ -732,11 +756,8 @@ struct SourceManagerView: View {
         }
       }
       .navigationTitle("Sources")
-      .navigationDestination(item: $viewingRemoved) { source in
-        RemovedSongsView(library: library, source: source)
-      }
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+        ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } }
       }
     }
     .sheet(item: $editing) { source in RenameSourceView(library: library, source: source) }
@@ -794,16 +815,21 @@ struct SourceManagerView: View {
   }
 
   @ViewBuilder private func sourceActions(_ source: MusicSource) -> some View {
-    Button("Rename") { editing = source }.frame(minHeight: 44)
+    Button("Rename") { editing = source }
     Button("Reconnect in Files") {
       reconnecting = source
       choosingReplacement = true
-    }.frame(minHeight: 44)
-    if source.removedCount > 0 {
-      Button("Removed Songs (\(source.removedCount))") { viewingRemoved = source }
-        .frame(minHeight: 44)
     }
-    Button("Disconnect", role: .destructive) { disconnecting = source }.frame(minHeight: 44)
+    if source.removedCount > 0 {
+      // The count sits before the chevron, as a Settings value does.
+      NavigationLink {
+        RemovedSongsView(library: library, source: source)
+      } label: {
+        LabeledContent("Removed Songs", value: source.removedCount, format: .number)
+      }
+      .accessibilityIdentifier("removedSongs")
+    }
+    Button("Disconnect", role: .destructive) { disconnecting = source }
   }
 }
 
@@ -830,8 +856,11 @@ struct RemovedSongsView: View {
           }
         }
       } footer: {
-        Text(
-          "Restore a song to bring it back to the playlist and All music. Its file stays in Files.")
+        if !tracks.isEmpty {
+          Text(
+            "Restore a song to bring it back to the playlist and All music. Its file stays in Files."
+          )
+        }
       }
     }
     .overlay {
@@ -870,9 +899,11 @@ struct RenameSourceView: View {
   var body: some View {
     NavigationStack {
       Form {
-        TextField("Name", text: $name)
-        Text("Only the name in Foldertone changes. The folder or file keeps its name in Files.")
-          .foregroundStyle(Palette.secondaryText)
+        Section {
+          TextField("Name", text: $name)
+        } footer: {
+          Text("Only the name in Foldertone changes. The folder or file keeps its name in Files.")
+        }
       }
       .navigationTitle("Rename Source")
       .navigationBarTitleDisplayMode(.inline)

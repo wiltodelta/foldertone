@@ -93,7 +93,7 @@ final class FoldertoneUITests: XCTestCase {
     XCTAssertEqual(app.buttons["cycleRepeat"].value as? String, "Playlist")
     app.buttons["Up next"].tap()
     XCTAssertTrue(app.navigationBars["Up next"].waitForExistence(timeout: 5))
-    app.buttons["Done"].tap()
+    app.navigationBars["Up next"].buttons["Close"].tap()
     app.navigationBars["Now playing"].buttons["Close"].tap()
     XCTAssertFalse(app.buttons["Shuffle"].exists)
     app.buttons["playAll"].tap()
@@ -134,13 +134,16 @@ final class FoldertoneUITests: XCTestCase {
     XCTAssertTrue(first.waitForExistence(timeout: 15))
     XCTAssertFalse(second.exists, "A removed song must not come back after relaunch")
     app.buttons["sourceSettings"].tap()
-    app.buttons["Removed Songs (1)"].tap()
+    let removedSongs = app.buttons["removedSongs"]
+    XCTAssertTrue(
+      removedSongs.label.contains("1"), "The row counts removed songs: \(removedSongs.label)")
+    removedSongs.tap()
     XCTAssertTrue(app.buttons["restore-02 - A little further"].waitForExistence(timeout: 5))
     attach(app, name: "Removed songs")
     app.buttons["restore-02 - A little further"].tap()
     XCTAssertTrue(app.staticTexts["No Removed Songs"].waitForExistence(timeout: 5))
     app.navigationBars.buttons.element(boundBy: 0).tap()
-    app.buttons["Done"].tap()
+    app.navigationBars["Sources"].buttons["Close"].tap()
     XCTAssertTrue(second.waitForExistence(timeout: 5))
     // Swiping a song left offers the same removal.
     let third = app.buttons["track-03 - After the rain"]
