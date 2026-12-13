@@ -39,6 +39,23 @@ def group(*layers: dict) -> dict:
     }
 
 
+def wave(heights: list[int], width: int = 28, gap: int = 22, middle: int = 566) -> str:
+    """Rounded vertical bars centered on the front panel, drawn as a sound wave."""
+    x = 512 - (len(heights) * width + (len(heights) - 1) * gap) / 2
+    radius = width / 2
+    bars = []
+    for height in heights:
+        top, bottom, right = middle - height / 2, middle + height / 2, x + width
+        bars.append(
+            f"M{x + radius:g} {top:g} Q{right:g} {top:g} {right:g} {top + radius:g} "
+            f"V{bottom - radius:g} Q{right:g} {bottom:g} {x + radius:g} {bottom:g} "
+            f"Q{x:g} {bottom:g} {x:g} {bottom - radius:g} V{top + radius:g} "
+            f"Q{x:g} {top:g} {x + radius:g} {top:g} Z"
+        )
+        x += width + gap
+    return " ".join(bars)
+
+
 def main() -> None:
     # The folder spans 64% of the canvas, matching the other apps' visual weight.
     paths = {
@@ -47,8 +64,7 @@ def main() -> None:
         "Q184 728 184 680 Z",
         "front": "M184 408 Q184 360 232 360 H792 Q840 360 840 408 "
         "V724 Q840 772 792 772 H232 Q184 772 184 724 Z",
-        "play": "M458 468 Q458 448 476 459 L632 550 Q651 561 632 572 "
-        "L476 663 Q458 674 458 654 Z",
+        "wave": wave([70, 150, 250, 170, 300, 200, 250, 130, 70]),
     }
     assets = ICON / "Assets"
     assets.mkdir(parents=True, exist_ok=True)
@@ -65,9 +81,9 @@ def main() -> None:
                 "extended-srgb:0.10980,0.07451,0.20392,1.00000",
             ]}},
         ],
-        # Topmost first. Play is printed on the glass front, like Rota's dial.
+        # Topmost first. The wave is printed on the glass front, like Rota's dial.
         "groups": [
-            group(layer("play", PURPLE, glass=False), layer("front", WHITE)),
+            group(layer("wave", PURPLE, glass=False), layer("front", WHITE)),
             group(layer("back", "srgb:0.83529,0.76471,1.00000,1.00000")),
         ],
         "supported-platforms": {"squares": "shared"},

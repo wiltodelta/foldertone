@@ -91,7 +91,7 @@ Real Files-provider permission grants, access after relaunch, iCloud-only downlo
 
 ## App icon
 
-The folder-and-Play icon was inspected in Icon Composer in Default, Dark, and Mono appearances, including the small preview strip. The signed Debug iOS build passes with `AppIcon` as its primary icon. The built app includes `Assets.car` and fallback iPhone/iPad PNGs, and its signature verifies after asset compilation. Home Screen caching and other system appearances have not been verified on the physical iPhone.
+The folder-and-Play icon was inspected in Icon Composer in Default, Dark, and Mono appearances, including the small preview strip. The signed Debug iOS build passes with `AppIcon` as its primary icon. The built app includes `Assets.car` and fallback iPhone/iPad PNGs, and its signature verifies after asset compilation. Home Screen caching and other system appearances have not been verified on the physical iPhone. The sound-wave mark that replaced Play was rendered with `ictool` in Default and Dark only; Mono and the physical Home Screen are not yet checked.
 
 ## Liquid Glass controls
 

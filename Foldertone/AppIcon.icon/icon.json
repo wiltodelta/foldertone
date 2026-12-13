@@ -22,8 +22,8 @@
     {
       "layers": [
         {
-          "image-name": "play.svg",
-          "name": "play",
+          "image-name": "wave.svg",
+          "name": "wave",
           "glass": false,
           "fill-specializations": [
             {

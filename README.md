@@ -105,7 +105,7 @@ the playlist name.
 
 ### App icon
 
-The icon follows the other apps’ visual style: a violet vertical gradient, a white glass folder, and one purple Play symbol. `scripts/draw-icon.py` generates the closed SVG layers and `Foldertone/AppIcon.icon` document. Regenerate with `python3 scripts/draw-icon.py`; edit the generator rather than its output. Xcode compiles the layered icon and fallback images for the existing deployment target.
+The icon follows the other apps’ visual style: a violet vertical gradient, a white glass folder, and a purple sound wave printed on it. Folderframe, the video sibling, uses the same folder with a strip of film. `scripts/draw-icon.py` generates the closed SVG layers and `Foldertone/AppIcon.icon` document. Regenerate with `python3 scripts/draw-icon.py`; edit the generator rather than its output. Xcode compiles the layered icon and fallback images for the existing deployment target.
 
 ### Device behavior
 
