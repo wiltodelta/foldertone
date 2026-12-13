@@ -66,15 +66,20 @@ extension View {
 }
 
 /// The leading control that closes a single-view sheet; iOS 26 draws its own close button.
+/// The identifier finds it on iPhone Duo too, which moves bar items out of the navigation bar.
 private struct SheetCloseButton: View {
+  let id: String
   let action: () -> Void
 
   var body: some View {
-    if #available(iOS 26, *) {
-      Button(role: .close, action: action)
-    } else {
-      Button("Close", systemImage: "xmark", action: action).labelStyle(.iconOnly)
+    Group {
+      if #available(iOS 26, *) {
+        Button(role: .close, action: action)
+      } else {
+        Button("Close", systemImage: "xmark", action: action).labelStyle(.iconOnly)
+      }
     }
+    .accessibilityIdentifier(id)
   }
 }
 
@@ -682,7 +687,9 @@ struct PlayerView: View {
       .background(Palette.background)
       .navigationTitle("Now playing").navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } }
+        ToolbarItem(placement: .cancellationAction) {
+          SheetCloseButton(id: "closePlayer") { dismiss() }
+        }
       }
     }
     .sheet(isPresented: $showingQueue) {
@@ -704,7 +711,7 @@ struct PlayerView: View {
         .navigationTitle("Up next")
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
-            SheetCloseButton { showingQueue = false }
+            SheetCloseButton(id: "closeUpNext") { showingQueue = false }
           }
         }
       }
@@ -757,7 +764,9 @@ struct SourceManagerView: View {
       }
       .navigationTitle("Sources")
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { SheetCloseButton { dismiss() } }
+        ToolbarItem(placement: .cancellationAction) {
+          SheetCloseButton(id: "closeSources") { dismiss() }
+        }
       }
     }
     .sheet(item: $editing) { source in RenameSourceView(library: library, source: source) }

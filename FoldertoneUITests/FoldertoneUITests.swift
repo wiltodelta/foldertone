@@ -27,8 +27,10 @@ final class FoldertoneUITests: XCTestCase {
     attach(app, name: "Empty library")
     app.buttons["addMusic"].tap()
     let cancel = app.buttons["Cancel"]
+    // The picker runs in its own process and can take well over ten seconds on a loaded host.
     XCTAssertTrue(
-      cancel.waitForExistence(timeout: 10) || app.buttons["Open"].exists,
+      app.buttons.matching(NSPredicate(format: "label IN {'Cancel', 'Open'}")).firstMatch
+        .waitForExistence(timeout: 30),
       "The Files picker must appear")
     if cancel.exists {
       cancel.tap()
@@ -93,14 +95,14 @@ final class FoldertoneUITests: XCTestCase {
     XCTAssertEqual(app.buttons["cycleRepeat"].value as? String, "Playlist")
     app.buttons["Up next"].tap()
     XCTAssertTrue(app.navigationBars["Up next"].waitForExistence(timeout: 5))
-    app.navigationBars["Up next"].buttons["Close"].tap()
-    app.navigationBars["Now playing"].buttons["Close"].tap()
-    XCTAssertFalse(app.buttons["Shuffle"].exists)
+    app.buttons["closeUpNext"].tap()
+    app.buttons["closePlayer"].tap()
+    XCTAssertTrue(app.buttons["Shuffle"].waitForNonExistence(timeout: 5), "The player must close")
     app.buttons["playAll"].tap()
     mini.tap()
     XCTAssertTrue(app.navigationBars["Now playing"].waitForExistence(timeout: 5))
     XCTAssertEqual(app.buttons["toggleShuffle"].value as? String, "On")
-    app.navigationBars["Now playing"].buttons["Close"].tap()
+    app.buttons["closePlayer"].tap()
     app.terminate()
     launch(into: app)
     expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: app.buttons["playAll"])
@@ -142,8 +144,8 @@ final class FoldertoneUITests: XCTestCase {
     attach(app, name: "Removed songs")
     app.buttons["restore-02 - A little further"].tap()
     XCTAssertTrue(app.staticTexts["No Removed Songs"].waitForExistence(timeout: 5))
-    app.navigationBars.buttons.element(boundBy: 0).tap()
-    app.navigationBars["Sources"].buttons["Close"].tap()
+    app.buttons["BackButton"].tap()
+    app.buttons["closeSources"].tap()
     XCTAssertTrue(second.waitForExistence(timeout: 5))
     // Swiping a song left offers the same removal.
     let third = app.buttons["track-03 - After the rain"]
