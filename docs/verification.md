@@ -33,9 +33,13 @@ A reported pause failure during playlist playback reproduced on an iOS 26.5 simu
 
 On 2026-12-14 the library adopted Folderframe's folder list and the system's default search placement. The UI suite passed on iPhone 17 and iPhone Duo simulators running iOS 27.2, and `scripts/check-engine.sh` passed. It found that disconnecting a folder from its own screen left that screen open; the screen now closes. Keeping the mini-player visible during search, and confirming Disconnect without removing the folder, each made the suite fail. The Folders sheet, its confirmation and the library with the search field were inspected in the light appearance. Dark appearance and the largest text sizes of the Folders sheet, VoiceOver and a physical iPhone were not checked.
 
+## Release 1.6.0
+
+Build 1, archived by `scripts/release.sh` from commit `44d211a` (tag `v1.6.0`) after CI passed on it, was uploaded and submitted for App Review on 2026-12-14. Version 1.5.0 was withdrawn from review the same day before Apple reviewed it, so 1.6.0 also brings its icon and native sheet polish to the App Store, and its version record was renamed. The physical checks in `release.md` were not run for this build.
+
 ## Release 1.5.0
 
-Build 1, archived by `scripts/release.sh` from commit `e195b8e` (tag `v1.5.0`) after CI passed on it, was uploaded and submitted for App Review on 2026-12-12. It ships the sound-wave icon and the native sheet and Sources polish described below, with What's New in every App Store locale. The physical checks in `release.md` were not run for this build.
+Build 1, archived by `scripts/release.sh` from commit `e195b8e` (tag `v1.5.0`) after CI passed on it, was uploaded and submitted for App Review on 2026-12-12, then withdrawn unreviewed in favor of 1.6.0. It carried the sound-wave icon and the native sheet and Sources polish described below, with What's New in every App Store locale. The physical checks in `release.md` were not run for this build.
 
 ## Release 1.4.1
 
