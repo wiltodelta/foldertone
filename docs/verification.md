@@ -29,6 +29,10 @@ On 2026-12-13 the suite ran on an iPhone Duo simulator (Xcode 27.2, the Duo's ow
 
 A reported pause failure during playlist playback reproduced on an iOS 26.5 simulator with a 30-track folder: the mini-player's Pause button was hittable only on its 17 by 19 point glyph, and taps there or on the bar's padding reached the track row scrolled behind the bar, restarting a track instead of pausing. Temporary playback logging showed `play(row)` for those taps and `toggle` for the full player's button. The fix puts the 44-point frame inside each button label and gives the bar a content shape; the same probe then paused and resumed from the mini-player, and a padding tap no longer started a row. `testLibrarySearchAndPlayback` now pauses and resumes from the mini-player and fails against the previous layout.
 
+## Folders and system search
+
+On 2026-12-14 the library adopted Folderframe's folder list and the system's default search placement. The UI suite passed on iPhone 17 and iPhone Duo simulators running iOS 27.2, and `scripts/check-engine.sh` passed. It found that disconnecting a folder from its own screen left that screen open; the screen now closes. Keeping the mini-player visible during search, and confirming Disconnect without removing the folder, each made the suite fail. The Folders sheet, its confirmation and the library with the search field were inspected in the light appearance. Dark appearance and the largest text sizes of the Folders sheet, VoiceOver and a physical iPhone were not checked.
+
 ## Release 1.5.0
 
 Build 1, archived by `scripts/release.sh` from commit `e195b8e` (tag `v1.5.0`) after CI passed on it, was uploaded and submitted for App Review on 2026-12-12. It ships the sound-wave icon and the native sheet and Sources polish described below, with What's New in every App Store locale. The physical checks in `release.md` were not run for this build.
@@ -75,7 +79,7 @@ After the List change in 1.1.0, the empty library's "Choose files or folders" bu
 
 ## Song taps, removed songs and the playing indicator
 
-The shared `removed` scenario, run by XCTest and `scripts/check-engine.sh`, removes a song from a folder playlist and from All music, then syncs, renames and moves its file, copies the same audio under a new name, relaunches, cleans the cache and restores it. It fails when removals are ignored or when cache cleanup drops a removed song's local copy. `testRowTogglesAndRemovedSongsReturn` plays, pauses and resumes a song by tapping its row, removes another through the touch-and-hold menu, relaunches, and restores it from Sources > Removed Songs; it fails when a row tap always restarts the song. Two screenshots 0.4 seconds apart showed the playing waveform's layers changing. The song menu and Removed Songs screen were inspected in the light appearance on an iOS 26.5 simulator; dark appearance, VoiceOver and a physical iPhone were not checked for these screens.
+The shared `removed` scenario, run by XCTest and `scripts/check-engine.sh`, removes a song from a folder playlist and from All music, then syncs, renames and moves its file, copies the same audio under a new name, relaunches, cleans the cache and restores it. It fails when removals are ignored or when cache cleanup drops a removed song's local copy. `testRowTogglesAndRemovedSongsReturn` plays, pauses and resumes a song by tapping its row, removes another through the touch-and-hold menu, relaunches, and restores it from Folders > the folder > Removed Songs; it fails when a row tap always restarts the song. Two screenshots 0.4 seconds apart showed the playing waveform's layers changing. The song menu and Removed Songs screen were inspected in the light appearance on an iOS 26.5 simulator; dark appearance, VoiceOver and a physical iPhone were not checked for these screens.
 
 ## Release readiness
 

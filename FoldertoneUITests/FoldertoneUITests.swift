@@ -57,18 +57,23 @@ final class FoldertoneUITests: XCTestCase {
     attach(app, name: "Library")
     let search = app.searchFields.firstMatch
     if !search.waitForExistence(timeout: 2) {
-      // On an iPhone the navigation bar drawer keeps search hidden until the list is pulled down.
-      app.collectionViews.firstMatch.swipeDown()
+      // iPhone Duo folds default search into a Search button in its side column.
+      app.buttons["Search"].tap()
     }
     XCTAssertTrue(search.waitForExistence(timeout: 5))
     search.tap()
     search.typeText("After the rain")
     XCTAssertTrue(app.buttons["track-03 - After the rain"].exists)
     XCTAssertFalse(first.exists)
-    search.buttons.firstMatch.tap()
-    app.buttons["playAll"].tap()
+    // Search sits at the bottom, where the mini-player would cover it, so a song started from
+    // the results plays without the mini-player until search closes.
+    app.buttons["track-03 - After the rain"].tap()
     let mini = app.buttons["openPlayer"]
-    XCTAssertTrue(mini.waitForExistence(timeout: 10))
+    XCTAssertFalse(mini.waitForExistence(timeout: 3), "The mini-player covers active search")
+    search.buttons.firstMatch.tap()
+    app.buttons["close"].tap()
+    XCTAssertTrue(mini.waitForExistence(timeout: 10), "Closing search brings the mini-player back")
+    app.buttons["playAll"].tap()
     let playing = NSPredicate(format: "label == %@", "Pause")
     expectation(for: playing, evaluatedWith: app.buttons["miniPlayPause"])
     waitForExpectations(timeout: 15)
@@ -107,6 +112,17 @@ final class FoldertoneUITests: XCTestCase {
     launch(into: app)
     expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: app.buttons["playAll"])
     waitForExpectations(timeout: 10)
+    // Disconnecting a folder from its own screen also leaves that screen.
+    app.buttons["sourceSettings"].tap()
+    let source = app.buttons["source-Sample music"]
+    XCTAssertTrue(source.waitForExistence(timeout: 5))
+    source.tap()
+    let rename = app.buttons["Rename"]
+    XCTAssertTrue(rename.waitForExistence(timeout: 5))
+    app.buttons["Disconnect"].tap()
+    app.sheets.buttons["Disconnect"].tap()
+    XCTAssertTrue(rename.waitForNonExistence(timeout: 10), "The folder's screen must close")
+    XCTAssertFalse(source.exists, "The folder must be disconnected")
   }
 
   @MainActor
@@ -136,6 +152,10 @@ final class FoldertoneUITests: XCTestCase {
     XCTAssertTrue(first.waitForExistence(timeout: 15))
     XCTAssertFalse(second.exists, "A removed song must not come back after relaunch")
     app.buttons["sourceSettings"].tap()
+    let source = app.buttons["source-Sample music"]
+    XCTAssertTrue(source.waitForExistence(timeout: 5))
+    attach(app, name: "Folders")
+    source.tap()
     let removedSongs = app.buttons["removedSongs"]
     XCTAssertTrue(
       removedSongs.label.contains("1"), "The row counts removed songs: \(removedSongs.label)")
@@ -145,6 +165,7 @@ final class FoldertoneUITests: XCTestCase {
     app.buttons["restore-02 - A little further"].tap()
     XCTAssertTrue(app.staticTexts["No Removed Songs"].waitForExistence(timeout: 5))
     app.buttons["BackButton"].tap()
+    app.buttons["BackButton"].tap()
     app.buttons["closeSources"].tap()
     XCTAssertTrue(second.waitForExistence(timeout: 5))
     // Swiping a song left offers the same removal.
@@ -152,6 +173,15 @@ final class FoldertoneUITests: XCTestCase {
     third.swipeLeft()
     app.buttons["Remove"].tap()
     XCTAssertTrue(third.waitForNonExistence(timeout: 5))
+    // Swiping a folder offers Disconnect, which asks first and then removes only the folder.
+    app.buttons["sourceSettings"].tap()
+    XCTAssertTrue(source.waitForExistence(timeout: 5))
+    source.swipeLeft()
+    app.buttons["Disconnect"].firstMatch.tap()
+    XCTAssertTrue(app.staticTexts["Disconnect Sample music?"].waitForExistence(timeout: 5))
+    attach(app, name: "Disconnect confirmation")
+    app.sheets.buttons["Disconnect"].tap()
+    XCTAssertTrue(source.waitForNonExistence(timeout: 10), "The folder must be disconnected")
   }
 
   /// README screenshots; scripts/capture-screenshots.sh supplies the folder.

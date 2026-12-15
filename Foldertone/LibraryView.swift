@@ -148,6 +148,15 @@ struct LibraryView: View {
         }
       }
       .listStyle(.plain)
+      // Inside the searchable content, so the inset can see whether search is active.
+      .safeAreaInset(edge: .bottom) {
+        if let track = player.current {
+          SearchAwareInset {
+            MiniPlayer(player: player, track: track) { showingPlayer = true }
+              .padding(.horizontal, 16).padding(.bottom, 8)
+          }
+        }
+      }
       .scrollContentBackground(.hidden)
       .contentMargins(.bottom, 28, for: .scrollContent)
       .background(Palette.background)
@@ -156,7 +165,7 @@ struct LibraryView: View {
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           if !library.connections.isEmpty {
-            Button("Sources", systemImage: "folder") { managingSources = true }
+            Button("Folders", systemImage: "folder") { managingSources = true }
               .accessibilityIdentifier("sourceSettings")
           }
         }
@@ -166,18 +175,9 @@ struct LibraryView: View {
             .accessibilityIdentifier("addMusic")
         }
       }
-      .searchable(
-        text: $query, placement: .navigationBarDrawer(displayMode: .automatic),
-        prompt: "Find a song or artist"
-      )
+      .searchable(text: $query, prompt: "Find a song or artist")
       .scrollDismissesKeyboard(.interactively)
       .refreshable { await library.refresh() }
-      .safeAreaInset(edge: .bottom) {
-        if let track = player.current {
-          MiniPlayer(player: player, track: track) { showingPlayer = true }
-            .padding(.horizontal, 16).padding(.bottom, 8)
-        }
-      }
       .fileImporter(
         isPresented: $choosingMusic, allowedContentTypes: [.folder, .audio],
         allowsMultipleSelection: true
@@ -278,7 +278,7 @@ struct LibraryView: View {
             }
           }.pickerStyle(.inline)
           Divider()
-          Button("Manage Sources", systemImage: "folder.badge.gearshape") {
+          Button("Folders", systemImage: "folder.badge.gearshape") {
             managingSources = true
           }
           .accessibilityIdentifier("manageSources")
@@ -474,6 +474,17 @@ struct TrackRow: View {
       }
     }
     .accessibilityElement(children: .combine)
+  }
+}
+
+/// Hides the mini-player while search is active: search then sits at the bottom, above the
+/// keyboard, where the mini-player would cover it.
+private struct SearchAwareInset<Content: View>: View {
+  @ViewBuilder let content: Content
+  @Environment(\.isSearching) private var isSearching
+
+  var body: some View {
+    if !isSearching { content }
   }
 }
 
@@ -735,34 +746,45 @@ struct SourceManagerView: View {
   @State private var choosingReplacement = false
   @State private var disconnecting: MusicSource?
   @State private var errorMessage: String?
+  /// The opened source's ID; emptied when that source is disconnected from its own screen.
+  @State private var path: [String] = []
 
   var body: some View {
     let sources = library.connections
-    NavigationStack {
+    NavigationStack(path: $path) {
       List {
-        // One section per source, with each action on its own row, as Settings lists them.
-        ForEach(sources) { source in
-          Section {
-            sourceActions(source)
-          } header: {
-            // A source name is shown as the user wrote it, never uppercased.
-            Label(source.name, systemImage: source.isFolder ? "folder" : "music.note")
-              .font(.headline).foregroundStyle(.primary).textCase(nil)
-          } footer: {
-            if source.id == sources.last?.id {
-              Text(
-                "Folders become playlists. Disconnecting a source leaves its original files in Files."
-              )
+        Section {
+          ForEach(sources) { source in
+            NavigationLink(value: source.id) {
+              Label(source.name, systemImage: source.isFolder ? "folder" : "music.note")
+            }
+            .accessibilityIdentifier("source-\(source.name)")
+            .swipeActions {
+              Button("Disconnect", role: .destructive) { disconnecting = source }
+            }
+            .contextMenu {
+              Button("Rename", systemImage: "pencil") { editing = source }
+              Button("Disconnect", systemImage: "minus.circle", role: .destructive) {
+                disconnecting = source
+              }
             }
           }
+          .disabled(library.isRefreshing)
+        } footer: {
+          Text(
+            "Folders become playlists. Disconnecting a source leaves its original files in Files."
+          )
         }
-        .disabled(library.isRefreshing)
         Section {
           Link("Privacy Policy", destination: AppLinks.privacy)
           Link("Support", destination: AppLinks.support)
         }
       }
-      .navigationTitle("Sources")
+      .navigationDestination(for: String.self) { id in
+        if let source = sources.first(where: { $0.id == id }) { sourceDetail(source) }
+      }
+      .navigationTitle("Folders")
+      .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           SheetCloseButton(id: "closeSources") { dismiss() }
@@ -790,18 +812,18 @@ struct SourceManagerView: View {
       }
     }
     .confirmationDialog(
-      "Disconnect source?",
+      "Disconnect \(disconnecting?.name ?? "")?",
       isPresented: Binding(
         get: { disconnecting != nil }, set: { if !$0 { disconnecting = nil } }),
       titleVisibility: .visible
     ) {
-      if let source = disconnecting {
-        Button("Disconnect \(source.name)", role: .destructive) {
-          disconnecting = nil
-          Task {
-            do { try await library.disconnectSource(id: source.id) } catch {
-              errorMessage = error.localizedDescription
-            }
+      Button("Disconnect", role: .destructive) {
+        guard let source = disconnecting else { return }
+        disconnecting = nil
+        path = []
+        Task {
+          do { try await library.disconnectSource(id: source.id) } catch {
+            errorMessage = error.localizedDescription
           }
         }
       }
@@ -823,22 +845,32 @@ struct SourceManagerView: View {
     .tint(Palette.accent)
   }
 
-  @ViewBuilder private func sourceActions(_ source: MusicSource) -> some View {
-    Button("Rename") { editing = source }
-    Button("Reconnect in Files") {
-      reconnecting = source
-      choosingReplacement = true
-    }
-    if source.removedCount > 0 {
-      // The count sits before the chevron, as a Settings value does.
-      NavigationLink {
-        RemovedSongsView(library: library, source: source)
-      } label: {
-        LabeledContent("Removed Songs", value: source.removedCount, format: .number)
+  /// A source's own actions, one per row as Settings lists them.
+  private func sourceDetail(_ source: MusicSource) -> some View {
+    List {
+      Section {
+        Button("Rename") { editing = source }
+        Button("Reconnect in Files") {
+          reconnecting = source
+          choosingReplacement = true
+        }
+        if source.removedCount > 0 {
+          // The count sits before the chevron, as a Settings value does.
+          NavigationLink {
+            RemovedSongsView(library: library, source: source)
+          } label: {
+            LabeledContent("Removed Songs", value: source.removedCount, format: .number)
+          }
+          .accessibilityIdentifier("removedSongs")
+        }
       }
-      .accessibilityIdentifier("removedSongs")
+      Section {
+        Button("Disconnect", role: .destructive) { disconnecting = source }
+      }
     }
-    Button("Disconnect", role: .destructive) { disconnecting = source }
+    .disabled(library.isRefreshing)
+    .navigationTitle(source.name)
+    .navigationBarTitleDisplayMode(.inline)
   }
 }
 
