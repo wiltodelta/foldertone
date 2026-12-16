@@ -39,6 +39,12 @@ import ImageIO
     @MainActor func testSourceManagementPreservesOriginalsAndSharedTracks() async throws {
       try await SyncScenarios.sourceManagement()
     }
+    @MainActor func testMissingCoversAreFoundAndForgotten() async throws {
+      try await SyncScenarios.missingCovers()
+    }
+    func testOnlyConfidentCoverMatchesAreUsed() async throws {
+      try await SyncScenarios.coverMatching()
+    }
     func testOnlyUnusedOfflineCopiesAreRemoved() async throws {
       try await SyncScenarios.cacheCleanup()
     }
@@ -454,6 +460,224 @@ enum SyncScenarios {
       "Cleanup must retain current tracks and never touch source files")
   }
 
+  /// Answers like MusicBrainz and the Cover Art Archive, and records what was asked.
+  private final class CoverService: @unchecked Sendable {
+    private let lock = NSLock()
+    private var answers: [(data: Data, status: Int)]
+    private var asked: [URL] = []
+    init(_ answers: [(String, Int)]) {
+      self.answers = answers.map { (Data($0.0.utf8), $0.1) }
+    }
+    func answer(with json: String, image: Data) {
+      lock.withLock { answers += [(Data(json.utf8), 200), (image, 200)] }
+    }
+    var urls: [URL] { lock.withLock { asked } }
+    func answer(_ url: URL) throws -> (data: Data, status: Int) {
+      try lock.withLock {
+        asked.append(url)
+        guard !answers.isEmpty else { throw URLError(.notConnectedToInternet) }
+        return answers.removeFirst()
+      }
+    }
+    var finder: CoverFinder {
+      CoverFinder(interval: .zero) { url in try self.answer(url) }
+    }
+  }
+
+  private static func query(_ artist: String, album: String? = nil, title: String = "Song")
+    throws -> CoverQuery
+  {
+    let track = Track(
+      id: "id", title: title, artist: artist, filename: "f", sourceSignature: "s", duration: 1,
+      album: album)
+    guard let query = CoverQuery(track) else { throw Failure(description: "Expected a query") }
+    return query
+  }
+
+  private static func group(
+    _ id: String, _ title: String, by artist: String, type: String = "Album",
+    secondary: String = "", alias: String = ""
+  ) -> String {
+    """
+    {"id":"\(id)","title":"\(title)","primary-type":"\(type)","secondary-types":[\(secondary)],
+    "artist-credit":[{"name":"\(artist)","artist":{"name":"\(artist)",
+    "aliases":[{"name":"\(alias)"}]}}]}
+    """
+  }
+
+  static func coverMatching() async throws {
+    // Asks for one album and returns the release group whose cover was downloaded.
+    func chosen(_ artist: String, _ album: String, _ groups: [String]) async throws -> String? {
+      let service = CoverService([
+        ("{\"release-groups\":[\(groups.joined(separator: ","))]}", 200), ("image", 200),
+      ])
+      let image = try await service.finder.cover(for: query(artist, album: album))
+      try check((image != nil) == (service.urls.count == 2), "A match must download its cover")
+      return image == nil ? nil : service.urls[1].pathComponents[2]
+    }
+    let mutter = [
+      group("single", "Mutter", by: "Rammstein", type: "Single"),
+      group("album", "Mutter", by: "Rammstein"),
+      group("live", "Mutter", by: "Rammstein", secondary: "\"Live\""),
+    ]
+    let cases: [(artist: String, album: String, groups: [String], id: String?, message: String)] = [
+      (
+        "Rammstein", "Mutter", mutter, "album", "An album must win over its single and live version"
+      ),
+      (
+        "RAMMSTEIN feat. Guest", "mutter (Deluxe Edition) CD 1", mutter, "album",
+        "Case, guests and edition notes must not prevent a match"
+      ),
+      ("Rammstein", "Mutter (Live)", mutter, nil, "A live album must not get the studio cover"),
+      ("Other", "Mutter", mutter, nil, "Another artist's album must not match"),
+      (
+        "Kino", "Группа крови", [group("k", "Группа крови", by: "Кино", alias: "Kino")], "k",
+        "An artist alias must match"
+      ),
+      (
+        "Weezer", "Weezer",
+        [group("blue", "Weezer", by: "Weezer"), group("green", "Weezer", by: "Weezer")], nil,
+        "Albums sharing a name are ambiguous and must get no cover"
+      ),
+    ]
+    for example in cases {
+      let id = try await chosen(example.artist, example.album, example.groups)
+      try check(id == example.id, example.message)
+    }
+
+    func release(_ group: String, _ date: String, status: String = "Official") -> String {
+      "{\"status\":\"\(status)\",\"date\":\"\(date)\",\"release-group\":\(group)}"
+    }
+    func recordings(_ releases: [String]) -> String {
+      """
+      {"recordings":[{"title":"Song","artist-credit":[{"name":"A","artist":{"name":"A"}}],
+      "releases":[\(releases.joined(separator: ","))]}]}
+      """
+    }
+    let compilation = release(
+      group("hits", "Hits", by: "A", secondary: "\"Compilation\""), "1990")
+    let releases = [
+      compilation,
+      release(group("bootleg", "Boot", by: "A"), "1991", status: "Bootleg"),
+      release(group("single", "Song", by: "A", type: "Single"), "1992"),
+      release(group("late", "Late", by: "A"), "1999"),
+      release(group("first", "First", by: "A"), "1993"),
+    ]
+    let compilationOnly = CoverService([(recordings([compilation]), 200), ("image", 200)])
+    let hits = try await compilationOnly.finder.cover(for: query("A", title: "Song"))
+    try check(hits == nil, "A compilation's cover must not stand in for the song's own release")
+    // The earliest album has no cover, so the next one is used.
+    let service = CoverService([(recordings(releases), 200), ("", 404), ("image", 200)])
+    let image = try await service.finder.cover(for: query("A", title: "Song"))
+    try check(
+      image == Data("image".utf8),
+      "A track without an album must get the cover of a release that has one")
+    try check(
+      service.urls.dropFirst().map { $0.pathComponents[2] } == ["first", "late"],
+      "Studio albums must come first, the earliest leading")
+
+    let busy = CoverService([
+      ("", 503), ("{\"release-groups\":[]}", 200), ("{\"release-groups\":[]}", 200),
+    ])
+    let missing = try await busy.finder.cover(for: query("AC/DC + \"X\"", album: "Album"))
+    try check(
+      missing == nil && busy.urls.count == 3 && busy.urls[0] == busy.urls[1],
+      "A request turned away by a busy server must be repeated")
+    try check(
+      busy.urls[0].query(percentEncoded: true)?.contains("%2B") == true
+        && busy.urls[0].query(percentEncoded: false)?.contains(#"\"X\""#) == true,
+      "Quotes and plus signs must reach the service intact")
+    let refused = CoverService([("", 400)])
+    let none = try await refused.finder.cover(for: query("A", album: "B"))
+    try check(none == nil, "A refused request must count as a miss, not stop the other searches")
+    let unnamed = Track(
+      id: "id", title: "Song", artist: "", filename: "f", sourceSignature: "s", duration: 1)
+    try check(CoverQuery(unnamed) == nil, "A track without an artist must not be searched")
+  }
+
+  @MainActor static func missingCovers() async throws {
+    let f = try Fixture()
+    defer { f.cleanup() }
+    let name = "FoldertoneCoverTests.\(UUID().uuidString)"
+    guard let defaults = UserDefaults(suiteName: name) else {
+      throw Failure(description: "Missing defaults")
+    }
+    defer { defaults.removePersistentDomain(forName: name) }
+    try? FileManager.default.removeItem(at: FoundCovers.file)
+    defer { try? FileManager.default.removeItem(at: FoundCovers.file) }
+    let tagged = f.a.appendingPathComponent("Tagged", isDirectory: true)
+    try FileManager.default.createDirectory(at: tagged, withIntermediateDirectories: true)
+    let audio = try untaggedMP3()
+    for title in ["First", "Second"] {
+      let tag = id3(
+        version: 3,
+        frames: [("TIT2", title), ("TPE1", "Band"), ("TALB", "Record")].map {
+          ($0.0, Data([0]) + Data($0.1.utf8))
+        })
+      try (tag + audio).write(to: tagged.appendingPathComponent("\(title).mp3"))
+    }
+    let albums = "{\"release-groups\":[\(group("g", "Record", by: "Band"))]}"
+    let image = try Data(contentsOf: fixturesDirectory().appendingPathComponent("cover.png"))
+    // Every attempt at the first search is turned away before the service answers.
+    let service = CoverService(Array(repeating: ("", 503), count: 8))
+    service.answer(with: albums, image: image)
+    let library = MusicLibrary(defaults: defaults, coverFinder: service.finder)
+    try library.addSources([tagged])
+    await library.activate()
+    defer { library.stopObserving() }
+    try check(library.tracks.count == 2, "Both tagged tracks must be imported")
+    try await eventually { library.tracks.allSatisfy { $0.artworkFilename != nil } }
+    try check(
+      service.urls.count == 10 && Set(service.urls).count == 2,
+      "Tracks of one album must share one search, repeated while the service is busy")
+    let cover = LibraryStorage.directory.appendingPathComponent(library.tracks[0].artworkFilename!)
+    await library.cleanupCache(keeping: [])
+    await library.refresh()
+    try check(
+      FileManager.default.fileExists(atPath: cover.path)
+        && library.tracks.allSatisfy { $0.artworkFilename == cover.lastPathComponent },
+      "Found covers must survive cleanup and the next sync")
+    try check(
+      MusicLibrary(defaults: defaults).tracks.allSatisfy {
+        $0.artworkFilename == cover.lastPathComponent
+      }, "Found covers must survive a relaunch")
+    // In the background no search pass runs, so only the cleanup can save.
+    library.stopObserving()
+    let source = library.connections[0].id
+    let saved = try FoundCovers.load()
+    try await library.disconnectSource(id: source)
+    await library.cleanupCache(keeping: [])
+    try check(
+      try saved.filenames.count == 1 && FoundCovers.load().filenames.isEmpty
+        && !FileManager.default.fileExists(atPath: cover.path),
+      "Disconnecting a source must forget its covers on disk too")
+    // Back to a library with a found cover.
+    try library.addSources([tagged])
+    service.answer(with: albums, image: image)
+    await library.activate()
+    try await eventually { library.tracks.allSatisfy { $0.artworkFilename != nil } }
+    let again = LibraryStorage.directory.appendingPathComponent(library.tracks[0].artworkFilename!)
+    let asked = service.urls.count
+    library.setFindsCovers(false)
+    await library.cleanupCache(keeping: [])
+    try check(
+      library.tracks.allSatisfy { $0.artworkFilename == nil }
+        && !FileManager.default.fileExists(atPath: again.path),
+      "Turning the search off must remove the covers it found")
+    await library.refresh()
+    // A search would start in its own task right after the sync.
+    try await Task.sleep(for: .milliseconds(100))
+    try check(
+      service.urls.count == asked && !MusicLibrary(defaults: defaults).findsCovers,
+      "The search must stay off")
+  }
+
+  /// The MP3 fixture's audio without its ID3 tag.
+  private static func untaggedMP3() throws -> Data {
+    let mp3 = try Data(contentsOf: fixturesDirectory().appendingPathComponent("MP3.mp3"))
+    return mp3.dropFirst(10 + (6..<10).reduce(0) { $0 << 7 | Int(mp3[$1]) })
+  }
+
   static func incompleteEnumeration() async throws {
     let f = try Fixture()
     defer { f.cleanup() }
@@ -685,8 +909,7 @@ enum SyncScenarios {
 
     let cyrillic = { (text: String) in text.data(using: .windowsCP1251)! }
     // End to end: MP3 files tagged in legacy code pages import with readable text.
-    let mp3 = try Data(contentsOf: try fixturesDirectory().appendingPathComponent("MP3.mp3"))
-    let audio = mp3.dropFirst(10 + (6..<10).reduce(0) { $0 << 7 | Int(mp3[$1]) })
+    let audio = try untaggedMP3()
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(
       "FoldertoneEncodings-\(UUID().uuidString)", isDirectory: true)
     try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

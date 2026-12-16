@@ -48,13 +48,13 @@ The App Store page lives in `metadata/`: `metadata/locales/<locale>.json` holds 
 - **Support, marketing and privacy URLs:** the constants at the top of `scripts/asc.py`, the same in every locale.
 - **Copyright:** 2026 Victor Kuznetsov
 - **Availability:** iPhone only; Apple silicon Mac and Apple Vision Pro distribution is turned off.
-- **App Privacy:** Data Not Collected. Tracking: No.
+- **App Privacy:** Data Not Collected. Tracking: No. Reviewed on 2026-12-15 for the cover search of 1.7.0: Apple's [definition](https://developer.apple.com/app-store/app-privacy-details/) counts data kept by the developer or by partners whose code is in the app. The developer receives nothing, and MusicBrainz, which logs requests, has no code in the app; the privacy policy describes the requests. Review the answer again if the app adds an SDK or a server of its own. These answers can only be changed in the browser, not through the App Store Connect API.
 - **Encryption:** `ITSAppUsesNonExemptEncryption` is `NO`.
 
 **Notes for App Review:**
 
 ```text
-Foldertone plays audio files the user already has. It has no account or server, and it opens with an empty library until music is chosen.
+Foldertone plays audio files the user already has. It has no account or server, finds missing album covers through MusicBrainz and the Cover Art Archive, and opens with an empty library until music is chosen.
 
 To review: unzip the attached Foldertone Sample Music folder into Files (On My iPhone or iCloud Drive), tap + in Foldertone, and choose that folder. It becomes one playlist, including its subfolders. Press Play all, then tap the mini-player for the full player, shuffle, repeat, and Up next. Adding or deleting a file in that folder updates the playlist.
 

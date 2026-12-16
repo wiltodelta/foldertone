@@ -154,6 +154,7 @@ final class FoldertoneUITests: XCTestCase {
     app.buttons["sourceSettings"].tap()
     let source = app.buttons["source-Sample music"]
     XCTAssertTrue(source.waitForExistence(timeout: 5))
+    XCTAssertEqual(app.switches["findCovers"].value as? String, "1")
     attach(app, name: "Folders")
     source.tap()
     let removedSongs = app.buttons["removedSongs"]

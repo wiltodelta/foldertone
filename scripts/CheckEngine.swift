@@ -25,6 +25,8 @@ import Foundation
         ("source-management", { try await SyncScenarios.sourceManagement() }),
         ("removed", { try await SyncScenarios.removedSongs() }),
         ("cache", { try await SyncScenarios.cacheCleanup() }),
+        ("cover-matching", { try await SyncScenarios.coverMatching() }),
+        ("covers", { try await SyncScenarios.missingCovers() }),
         ("incomplete", { try await SyncScenarios.incompleteEnumeration() }),
       ]
       let selected = CommandLine.arguments.dropFirst(2).first ?? "all"

@@ -53,16 +53,21 @@ press **Play all**.
 
 The AVFoundation player handles MP3, FLAC, AAC/M4A, ALAC, WAV, and AIFF. The test bundle includes real synthetic samples for these codecs, including tagged MP3, FLAC, AAC, and ALAC. Codec decoding and tags are checked separately from physical-device playback.
 
-Track titles, artists, albums, and embedded covers are read from file metadata. A file without a title uses its filename. A file without cover art gets the built-in placeholder. Covers are downsampled for display. The reader uses the full AVFoundation metadata collection so Vorbis text tags in FLAC are included, with a bounded RFC 9639 PICTURE parser for embedded FLAC covers that AVFoundation omits. Tags written in an old code page, such as Windows-1251 Cyrillic, Shift-JIS, GBK, Big5 or Korean, Greek, Hebrew, Arabic, Thai and Central European pages, are decoded from the bytes AVFoundation reads as Latin-1; the reading whose words look real in their own script wins, with the device's languages breaking ties, and Western text stays as written. Cyrillic that a tagger stored as the low byte of each UTF-16 character, so that "Что ты" reads as "'B> BK", is restored too.
+Track titles, artists, albums, and embedded covers are read from file metadata. A file without a title uses its filename. A file without cover art gets a cover found online, or the built-in placeholder. Covers are downsampled for display. The reader uses the full AVFoundation metadata collection so Vorbis text tags in FLAC are included, with a bounded RFC 9639 PICTURE parser for embedded FLAC covers that AVFoundation omits. Tags written in an old code page, such as Windows-1251 Cyrillic, Shift-JIS, GBK, Big5 or Korean, Greek, Hebrew, Arabic, Thai and Central European pages, are decoded from the bytes AVFoundation reads as Latin-1; the reading whose words look real in their own script wins, with the device's languages breaking ties, and Western text stays as written. Cyrillic that a tagger stored as the low byte of each UTF-16 character, so that "Что ты" reads as "'B> BK", is restored too.
 
 The interface is localized into every language iOS offers, from `Foldertone/Localizable.xcstrings`.
 
 Shuffle builds an order containing each track once. Repeat can be off, repeat the playlist, or repeat one track. The player supports seeking, previous/next, an editable playback position through lock screen commands, background audio, and a visible **Up next** queue. Source changes update a playing playlist’s queue as well as its visible tracks.
 
+### Missing covers
+
+For tracks without an embedded cover, `CoverFinder` looks the album up in [MusicBrainz](https://musicbrainz.org) and downloads its front cover from the [Cover Art Archive](https://coverartarchive.org). It runs by itself after a sync, in the foreground, and sends only the artist with the album, or with the title when there is no album tag. Names must match; an ambiguous album keeps the placeholder. **Find Missing Covers** under Folders turns the search off and removes the covers it found. Music files are never changed.
+
 ## Your files stay yours
 
-There is no account, no server, no ads and no tracking. Foldertone collects
-no data; see the [privacy policy](docs/privacy.md). It reads the folders and
+There is no account, no server of ours, no ads and no tracking. The only
+requests the app makes look for missing covers, and they can be turned off; see
+the [privacy policy](docs/privacy.md). It reads the folders and
 files you choose and keeps local playback copies on the device, excluded from
 iCloud Backup.
 

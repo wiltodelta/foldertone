@@ -297,7 +297,7 @@ actor FolderImporter {
             tagged[field] = value
           }
           if item.commonKey == .commonKeyArtwork, let imageData = try? await item.load(.dataValue) {
-            artworkFilename = saveArtwork(imageData, audioHash: hash)
+            artworkFilename = saveArtwork(imageData, as: hash + "-cover.jpg")
           }
         }
         // AVFoundation reads text in an unknown code page as Latin-1, keeping every byte.
@@ -311,7 +311,7 @@ actor FolderImporter {
         if artworkFilename == nil && url.pathExtension.lowercased() == "flac" {
           do {
             if let image = try FlacArtwork.embeddedImage(in: data) {
-              artworkFilename = saveArtwork(image, audioHash: hash)
+              artworkFilename = saveArtwork(image, as: hash + "-cover.jpg")
             }
           } catch {
             log.warning(
@@ -353,8 +353,7 @@ actor FolderImporter {
     } catch { log.error("Cache cleanup failed: \(error, privacy: .public)") }
   }
 
-  private func saveArtwork(_ data: Data, audioHash: String) -> String? {
-    let name = audioHash + "-cover.jpg"
+  func saveArtwork(_ data: Data, as name: String) -> String? {
     let url = LibraryStorage.directory.appendingPathComponent(name)
     if FileManager.default.fileExists(atPath: url.path) { return name }
     guard let source = CGImageSourceCreateWithData(data as CFData, nil),
@@ -368,13 +367,13 @@ actor FolderImporter {
       let destination = CGImageDestinationCreateWithURL(
         url as CFURL, UTType.jpeg.identifier as CFString, 1, nil)
     else {
-      log.warning("Embedded artwork could not be decoded")
+      log.warning("Artwork could not be decoded")
       return nil
     }
     CGImageDestinationAddImage(
       destination, image, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
     guard CGImageDestinationFinalize(destination) else {
-      log.warning("Embedded artwork could not be saved")
+      log.warning("Artwork could not be saved")
       return nil
     }
     return name
@@ -419,6 +418,13 @@ final class MusicLibrary {
   @ObservationIgnored private var changeTask: Task<Void, Never>?
   @ObservationIgnored private var pendingFileURLs: [URL] = []
   @ObservationIgnored private var dirtyPaths: Set<String> = []
+  /// Whether missing covers are looked up online.
+  private(set) var findsCovers: Bool
+  @ObservationIgnored private var covers = FoundCovers()
+  @ObservationIgnored private let coverFinder: CoverFinder?
+  @ObservationIgnored private var coverTask: Task<Void, Never>?
+  /// A cover being saved, which cleanup must not take for an unused file.
+  @ObservationIgnored private var savingCover: String?
 
   var sourceSummary: String? {
     guard !sources.isEmpty else { return nil }
@@ -462,7 +468,85 @@ final class MusicLibrary {
     }
     visibleMemberships = memberships
     removedMemberships = removedIDs
-    tracks = index.tracks.filter { visible.contains($0.id) }
+    tracks = index.tracks.filter { visible.contains($0.id) }.map(withFoundCover)
+  }
+
+  private func withFoundCover(_ track: Track) -> Track {
+    guard let query = CoverQuery(track), let filename = covers.filename(for: query) else {
+      return track
+    }
+    var track = track
+    track.artworkFilename = filename
+    return track
+  }
+
+  /// Turning the search off also forgets the covers it found.
+  func setFindsCovers(_ enabled: Bool) {
+    findsCovers = enabled
+    defaults.set(enabled, forKey: "findsCovers")
+    if enabled {
+      findCovers()
+    } else {
+      stopFindingCovers()
+      covers = FoundCovers()
+      saveCovers()
+      publish()
+    }
+  }
+
+  private func saveCovers() {
+    do { try covers.save() } catch {
+      log.error("Saving found covers failed: \(error, privacy: .public)")
+    }
+  }
+
+  private func stopFindingCovers() {
+    guard let coverTask else { return }
+    coverTask.cancel()
+    self.coverTask = nil
+    saveCovers()
+  }
+
+  /// Looks up missing covers one album at a time while the app is in the foreground.
+  /// A busy service is asked again; without a connection the next refresh retries. What was
+  /// found is saved when the pass ends, since rewriting the file for each album adds up.
+  private func findCovers() {
+    guard observing, findsCovers, coverTask == nil, let coverFinder else { return }
+    coverTask = Task { [weak self] in
+      while let query = self?.nextCoverQuery() {
+        do {
+          let image = try await coverFinder.cover(for: query)
+          try Task.checkCancellation()
+          await self?.record(image, for: query)
+        } catch CoverFinder.SearchError.status(let status) {
+          self?.log.warning("Cover search delayed: status \(status)")
+        } catch {
+          if !Task.isCancelled {
+            self?.log.warning("Cover search stopped: \(error, privacy: .public)")
+          }
+          break
+        }
+      }
+      guard !Task.isCancelled else { return }
+      self?.coverTask = nil
+      self?.saveCovers()
+    }
+  }
+
+  private func nextCoverQuery() -> CoverQuery? {
+    guard !Task.isCancelled else { return nil }
+    return tracks.lazy.compactMap(CoverQuery.init).first { self.covers.needsSearch($0) }
+  }
+
+  private func record(_ image: Data?, for query: CoverQuery) async {
+    let name = "\(UUID().uuidString)-found.jpg"
+    savingCover = name
+    defer { savingCover = nil }
+    var saved: String?
+    if let image { saved = await importer.saveArtwork(image, as: name) }
+    guard !Task.isCancelled else { return }
+    covers.record(saved, for: query)
+    if saved != nil { tracks = tracks.map(withFoundCover) }
   }
 
   private func updateSources(_ change: (inout [Source]) -> Void) throws {
@@ -493,7 +577,7 @@ final class MusicLibrary {
   /// Songs removed from a source that are still in its folder, in library order.
   func removedTracks(in sourceID: String) -> [Track] {
     guard let removed = removedMemberships[sourceID], !removed.isEmpty else { return [] }
-    return index.tracks.filter { removed.contains($0.id) }
+    return index.tracks.filter { removed.contains($0.id) }.map(withFoundCover)
   }
 
   func restore(_ track: Track, in sourceID: String) throws {
@@ -580,8 +664,11 @@ final class MusicLibrary {
     await refresh()
   }
 
-  init(defaults: UserDefaults = .standard) {
+  /// Without a finder, as in tests, nothing is looked up online.
+  init(defaults: UserDefaults = .standard, coverFinder: CoverFinder? = nil) {
     self.defaults = defaults
+    self.coverFinder = coverFinder
+    findsCovers = defaults.object(forKey: "findsCovers") as? Bool ?? true
     #if DEBUG
       if ProcessInfo.processInfo.arguments.contains("--empty-library") { return }
     #endif
@@ -590,6 +677,9 @@ final class MusicLibrary {
     } catch {
       errorMessage = String(
         localized: "The saved library could not be read. Add its sources again to resync it.")
+    }
+    do { covers = try FoundCovers.load() } catch {
+      log.error("Reading found covers failed: \(error, privacy: .public)")
     }
     let saved: [SavedSource]
     if let data = defaults.data(forKey: "musicConnections") {
@@ -680,6 +770,7 @@ final class MusicLibrary {
         log.error("Sync failed: \(error, privacy: .public)")
       }
     } while refreshRequested && !Task.isCancelled
+    findCovers()
   }
 
   func activate() async {
@@ -694,6 +785,7 @@ final class MusicLibrary {
     refreshRequested = false
     changeTask?.cancel()
     changeTask = nil
+    stopFindingCovers()
     for observer in observers.values { observer.stop() }
     observers.removeAll()
   }
@@ -753,10 +845,15 @@ final class MusicLibrary {
 
   func cleanupCache(keeping filenames: Set<String>) async {
     guard !isRefreshing else { return }
-    await importer.removeUnusedCopies(
-      // Removed songs keep their copies so restoring them plays without another import.
-      keeping: Set(index.tracks.map(\.filename) + index.tracks.compactMap(\.artworkFilename))
-        .union(filenames))
+    // Saved at once: the images of forgotten covers are deleted below.
+    if covers.prune(to: index.tracks) { saveCovers() }
+    // Removed songs keep their copies so restoring them plays without another import.
+    var kept = filenames.union(index.tracks.map(\.filename))
+    kept.formUnion(index.tracks.compactMap(\.artworkFilename))
+    kept.formUnion(covers.filenames)
+    kept.insert(FoundCovers.file.lastPathComponent)
+    if let savingCover { kept.insert(savingCover) }
+    await importer.removeUnusedCopies(keeping: kept)
   }
 
   private func resolveSources() {
@@ -788,6 +885,7 @@ final class MusicLibrary {
 
   deinit {
     changeTask?.cancel()
+    coverTask?.cancel()
     for observer in observers.values { observer.stop() }
   }
 

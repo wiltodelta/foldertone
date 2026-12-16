@@ -8904,6 +8904,310 @@
         }
       }
     },
+    "Find Missing Covers" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "البحث عن الأغلفة الناقصة"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Търсене на липсващи обложки"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "অনুপস্থিত কভার খুঁজুন"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca les portades que falten"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hledat chybějící obaly"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find manglende covere"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlende Cover suchen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εύρεση εξωφύλλων που λείπουν"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar carátulas que faltan"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar portadas faltantes"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etsi puuttuvat kannet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher les pochettes manquantes"
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechercher les pochettes manquantes"
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ખૂટતાં કવર શોધો"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "חיפוש עטיפות חסרות"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गायब कवर खोजें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pronađi omote koji nedostaju"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiányzó borítók keresése"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cari Sampul yang Hilang"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca copertine mancanti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "見つからないカバーを検索"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Жоқ мұқабаларды іздеу"
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ಇಲ್ಲದ ಕವರ್‌ಗಳನ್ನು ಹುಡುಕಿ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "누락된 커버 찾기"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ieškoti trūkstamų viršelių"
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ഇല്ലാത്ത കവറുകൾ കണ്ടെത്തുക"
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नसलेली कव्हर शोधा"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cari Kulit Album yang Tiada"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finn manglende omslag"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ontbrekende hoezen zoeken"
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ନଥିବା କଭର ଖୋଜନ୍ତୁ"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਗੁੰਮ ਕਵਰ ਲੱਭੋ"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Szukaj brakujących okładek"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscar capas ausentes"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Procurar capas em falta"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caută coperțile lipsă"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Искать недостающие обложки"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hľadať chýbajúce obaly"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poišči manjkajoče ovitke"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hitta saknade omslag"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இல்லாத அட்டைகளைத் தேடு"
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "లేని కవర్‌లను వెతుకు"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ค้นหาภาพปกที่ขาดหาย"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eksik Kapakları Bul"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Шукати відсутні обкладинки"
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "غائب کور تلاش کریں"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tìm ảnh bìa còn thiếu"
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尋找缺少的封面"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查找缺失的封面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尋找缺少的封面"
+          }
+        }
+      }
+    },
     "Find a song or artist" : {
       "localizations" : {
         "ar" : {
@@ -19543,6 +19847,310 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法讀取已儲存的來源。請重新加入你的檔案或檔案夾。"
+          }
+        }
+      }
+    },
+    "Sends the artist and album, or the song title, to MusicBrainz and downloads covers from the Cover Art Archive. Turning this off removes the covers it found." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يرسل اسم الفنان والألبوم، أو عنوان الأغنية، إلى MusicBrainz وينزّل الأغلفة من Cover Art Archive. يؤدي إيقاف هذا الخيار إلى إزالة الأغلفة التي عُثر عليها."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Изпраща изпълнителя и албума или заглавието на песента до MusicBrainz и изтегля обложки от Cover Art Archive. Изключването премахва намерените обложки."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শিল্পী ও অ্যালবাম, অথবা গানের শিরোনাম MusicBrainz-এ পাঠায় এবং Cover Art Archive থেকে কভার ডাউনলোড করে। এটি বন্ধ করলে খুঁজে পাওয়া কভারগুলো সরিয়ে দেওয়া হয়।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envia l’artista i l’àlbum, o el títol de la cançó, a MusicBrainz i baixa les portades de Cover Art Archive. Si ho desactives, s’eliminen les portades trobades."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odesílá interpreta a album nebo název skladby do MusicBrainz a stahuje obaly z Cover Art Archive. Vypnutím se nalezené obaly odstraní."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sender kunstneren og albummet eller sangens titel til MusicBrainz og henter covere fra Cover Art Archive. Når du slår det fra, fjernes de fundne covere."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sendet Interpret und Album oder den Songtitel an MusicBrainz und lädt Cover aus dem Cover Art Archive. Beim Ausschalten werden die gefundenen Cover entfernt."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Στέλνει τον καλλιτέχνη και το άλμπουμ ή τον τίτλο του τραγουδιού στο MusicBrainz και κατεβάζει εξώφυλλα από το Cover Art Archive. Η απενεργοποίηση αφαιρεί τα εξώφυλλα που βρέθηκαν."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía el artista y el álbum, o el título de la canción, a MusicBrainz y descarga las carátulas de Cover Art Archive. Al desactivarlo, se eliminan las carátulas encontradas."
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envía el artista y el álbum, o el título de la canción, a MusicBrainz y descarga las portadas de Cover Art Archive. Al desactivarlo, se eliminan las portadas encontradas."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lähettää artistin ja albumin tai kappaleen nimen MusicBrainziin ja lataa kannet Cover Art Archivesta. Poistaminen käytöstä poistaa löydetyt kannet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoie l’artiste et l’album, ou le titre du morceau, à MusicBrainz et télécharge les pochettes depuis Cover Art Archive. La désactivation supprime les pochettes trouvées."
+          }
+        },
+        "fr-CA" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoie l’artiste et l’album, ou le titre de la chanson, à MusicBrainz et télécharge les pochettes à partir de Cover Art Archive. La désactivation supprime les pochettes trouvées."
+          }
+        },
+        "gu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "કલાકાર અને આલ્બમ, અથવા ગીતનું શીર્ષક MusicBrainzને મોકલે છે અને Cover Art Archiveમાંથી કવર ડાઉનલોડ કરે છે. આ બંધ કરવાથી મળેલાં કવર દૂર થાય છે."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "שולח את שם האמן והאלבום, או את שם השיר, אל MusicBrainz ומוריד עטיפות מ‑Cover Art Archive. כיבוי האפשרות מסיר את העטיפות שנמצאו."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कलाकार और ऐल्बम, या गाने का शीर्षक MusicBrainz को भेजता है और Cover Art Archive से कवर डाउनलोड करता है। इसे बंद करने पर मिले हुए कवर हट जाते हैं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Šalje izvođača i album ili naslov pjesme usluzi MusicBrainz i preuzima omote s Cover Art Archivea. Isključivanjem se uklanjaju pronađeni omoti."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elküldi az előadót és az albumot vagy a dal címét a MusicBrainznek, és a Cover Art Archive-ból tölti le a borítókat. Kikapcsoláskor a megtalált borítók törlődnek."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mengirim artis dan album, atau judul lagu, ke MusicBrainz dan mengunduh sampul dari Cover Art Archive. Menonaktifkannya akan menghapus sampul yang ditemukan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invia l’artista e l’album, o il titolo del brano, a MusicBrainz e scarica le copertine da Cover Art Archive. Se disattivi l’opzione, le copertine trovate vengono rimosse."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アーティストとアルバム、または曲名をMusicBrainzに送信し、Cover Art Archiveからカバーをダウンロードします。オフにすると、見つかったカバーは削除されます。"
+          }
+        },
+        "kk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Орындаушы мен альбомды немесе ән атауын MusicBrainz қызметіне жіберіп, мұқабаларды Cover Art Archive қорынан жүктейді. Өшірілсе, табылған мұқабалар жойылады."
+          }
+        },
+        "kn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ಕಲಾವಿದ ಮತ್ತು ಆಲ್ಬಮ್ ಅಥವಾ ಹಾಡಿನ ಶೀರ್ಷಿಕೆಯನ್ನು MusicBrainz ಗೆ ಕಳುಹಿಸುತ್ತದೆ ಮತ್ತು Cover Art Archive ನಿಂದ ಕವರ್‌ಗಳನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡುತ್ತದೆ. ಇದನ್ನು ಆಫ್ ಮಾಡಿದರೆ ಸಿಕ್ಕ ಕವರ್‌ಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗುತ್ತದೆ."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아티스트와 앨범 또는 노래 제목을 MusicBrainz로 보내고 Cover Art Archive에서 커버를 다운로드합니다. 이 기능을 끄면 찾은 커버가 제거됩니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siunčia atlikėją ir albumą arba dainos pavadinimą į „MusicBrainz“ ir atsisiunčia viršelius iš „Cover Art Archive“. Išjungus rasti viršeliai pašalinami."
+          }
+        },
+        "ml" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ആർട്ടിസ്റ്റും ആൽബവും അല്ലെങ്കിൽ പാട്ടിന്റെ പേരും MusicBrainz-ലേക്ക് അയച്ച് Cover Art Archive-ൽ നിന്ന് കവറുകൾ ഡൗൺലോഡ് ചെയ്യുന്നു. ഇത് ഓഫാക്കിയാൽ കണ്ടെത്തിയ കവറുകൾ നീക്കം ചെയ്യും."
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कलाकार आणि अल्बम, किंवा गाण्याचे शीर्षक MusicBrainz ला पाठवते आणि Cover Art Archive वरून कव्हर डाउनलोड करते. हे बंद केल्यास सापडलेली कव्हर काढून टाकली जातात."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menghantar artis dan album, atau tajuk lagu, kepada MusicBrainz dan memuat turun kulit album daripada Cover Art Archive. Mematikannya akan membuang kulit album yang ditemui."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sender artisten og albumet eller sangtittelen til MusicBrainz og laster ned omslag fra Cover Art Archive. Når du slår det av, fjernes omslagene som ble funnet."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stuurt de artiest en het album of de titel van het nummer naar MusicBrainz en downloadt hoezen van Cover Art Archive. Als je dit uitschakelt, worden de gevonden hoezen verwijderd."
+          }
+        },
+        "or" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "କଳାକାର ଓ ଆଲବମ୍, କିମ୍ବା ଗୀତର ଶୀର୍ଷକ MusicBrainzକୁ ପଠାଏ ଏବଂ Cover Art Archiveରୁ କଭର ଡାଉନଲୋଡ୍ କରେ। ଏହାକୁ ବନ୍ଦ କଲେ ମିଳିଥିବା କଭରଗୁଡ଼ିକ ହଟାଯାଏ।"
+          }
+        },
+        "pa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ਕਲਾਕਾਰ ਅਤੇ ਐਲਬਮ, ਜਾਂ ਗੀਤ ਦਾ ਸਿਰਲੇਖ MusicBrainz ਨੂੰ ਭੇਜਦਾ ਹੈ ਅਤੇ Cover Art Archive ਤੋਂ ਕਵਰ ਡਾਊਨਲੋਡ ਕਰਦਾ ਹੈ। ਇਸਨੂੰ ਬੰਦ ਕਰਨ ’ਤੇ ਲੱਭੇ ਕਵਰ ਹਟਾ ਦਿੱਤੇ ਜਾਂਦੇ ਹਨ।"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wysyła wykonawcę i album lub tytuł utworu do MusicBrainz i pobiera okładki z Cover Art Archive. Wyłączenie usuwa znalezione okładki."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envia o artista e o álbum, ou o título da música, ao MusicBrainz e baixa capas do Cover Art Archive. Ao desativar, as capas encontradas são removidas."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envia o artista e o álbum, ou o título da música, para o MusicBrainz e descarrega capas do Cover Art Archive. Ao desativar, as capas encontradas são removidas."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trimite artistul și albumul sau titlul melodiei către MusicBrainz și descarcă coperți din Cover Art Archive. Dezactivarea elimină coperțile găsite."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отправляет исполнителя и альбом или название песни в MusicBrainz и загружает обложки из Cover Art Archive. При выключении найденные обложки удаляются."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odosiela interpreta a album alebo názov skladby do MusicBrainz a sťahuje obaly z Cover Art Archive. Vypnutím sa nájdené obaly odstránia."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Izvajalca in album ali naslov skladbe pošlje v MusicBrainz in prenese ovitke iz Cover Art Archive. Ob izklopu se najdeni ovitki odstranijo."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skickar artisten och albumet eller låttiteln till MusicBrainz och hämtar omslag från Cover Art Archive. Om du stänger av det tas de hittade omslagen bort."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "கலைஞர் மற்றும் ஆல்பம் அல்லது பாடலின் தலைப்பை MusicBrainz-க்கு அனுப்பி, Cover Art Archive-இலிருந்து அட்டைகளைப் பதிவிறக்கும். இதை முடக்கினால், கண்டறிந்த அட்டைகள் அகற்றப்படும்."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "కళాకారుడు, ఆల్బమ్ లేదా పాట పేరును MusicBrainzకు పంపి, Cover Art Archive నుండి కవర్‌లను డౌన్‌లోడ్ చేస్తుంది. దీన్ని ఆఫ్ చేస్తే దొరికిన కవర్‌లు తీసివేయబడతాయి."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ส่งชื่อศิลปินและอัลบั้ม หรือชื่อเพลงไปยัง MusicBrainz และดาวน์โหลดภาพปกจาก Cover Art Archive การปิดตัวเลือกนี้จะลบภาพปกที่พบ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sanatçıyı ve albümü veya şarkı adını MusicBrainz’e gönderir ve kapakları Cover Art Archive’dan indirir. Kapatıldığında bulunan kapaklar kaldırılır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Надсилає виконавця й альбом або назву пісні до MusicBrainz і завантажує обкладинки з Cover Art Archive. Після вимкнення знайдені обкладинки видаляються."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فنکار اور البم، یا گانے کا عنوان MusicBrainz کو بھیجتا ہے اور Cover Art Archive سے کور ڈاؤن لوڈ کرتا ہے۔ اسے بند کرنے پر ملے ہوئے کور ہٹا دیے جاتے ہیں۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gửi nghệ sĩ và album, hoặc tên bài hát, đến MusicBrainz và tải ảnh bìa từ Cover Art Archive. Khi tắt, các ảnh bìa đã tìm thấy sẽ bị xóa."
+          }
+        },
+        "zh-HK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將藝人和專輯或歌曲名稱傳送至 MusicBrainz，並從 Cover Art Archive 下載封面。關閉後，已找到的封面會被移除。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将艺人和专辑或歌曲名称发送至 MusicBrainz，并从 Cover Art Archive 下载封面。关闭后，已找到的封面会被移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將藝人和專輯或歌曲名稱傳送至 MusicBrainz，並從 Cover Art Archive 下載封面。關閉後，已找到的封面會被移除。"
           }
         }
       }

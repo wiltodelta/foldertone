@@ -776,6 +776,17 @@ struct SourceManagerView: View {
           )
         }
         Section {
+          Toggle(
+            "Find Missing Covers",
+            isOn: Binding(get: { library.findsCovers }, set: { library.setFindsCovers($0) })
+          )
+          .accessibilityIdentifier("findCovers")
+        } footer: {
+          Text(
+            "Sends the artist and album, or the song title, to MusicBrainz and downloads covers from the Cover Art Archive. Turning this off removes the covers it found."
+          )
+        }
+        Section {
           Link("Privacy Policy", destination: AppLinks.privacy)
           Link("Support", destination: AppLinks.support)
         }

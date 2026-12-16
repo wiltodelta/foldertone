@@ -2,7 +2,10 @@ import SwiftUI
 
 @main
 struct FoldertoneApp: App {
-  @State private var library = MusicLibrary(defaults: LibraryStorage.defaults)
+  @State private var library = MusicLibrary(
+    defaults: LibraryStorage.defaults,
+    // UI tests must not depend on the network.
+    coverFinder: LibraryStorage.isolated ? nil : CoverFinder())
   @State private var player = MusicPlayer()
   @Environment(\.scenePhase) private var scenePhase
 
