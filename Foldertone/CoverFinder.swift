@@ -265,15 +265,18 @@ extension CoverFinder {
 
   /// Up to three studio releases by the artist that hold the song, the likeliest first.
   static func trackMatches(_ recordings: [Recording], artist: String, title: String) -> [String] {
-    let releases = recordings.filter {
+    // Separate typed steps: one chain took the compiler too long on CI (run 49697934391).
+    let matches = recordings.filter {
       same(withoutEdition($0.title), title) && credited($0.credit, artist)
     }
-    .flatMap { $0.releases ?? [] }
-    .filter {
+    let official: [Release] = matches.flatMap { $0.releases ?? [] }.filter {
       $0.group.isStudio && ($0.status ?? "Official") == "Official"
         && ($0.credit == nil || credited($0.credit, artist))
     }
-    .sorted { ($0.group.rank, $0.date ?? "9999") < ($1.group.rank, $1.date ?? "9999") }
+    let releases = official.sorted { (left: Release, right: Release) -> Bool in
+      if left.group.rank != right.group.rank { return left.group.rank < right.group.rank }
+      return (left.date ?? "9999") < (right.date ?? "9999")
+    }
     var ids: [String] = []
     for release in releases where !ids.contains(release.group.id) { ids.append(release.group.id) }
     return Array(ids.prefix(3))
@@ -282,8 +285,9 @@ extension CoverFinder {
   private static func credited(_ credit: [Credit]?, _ artist: String) -> Bool {
     guard let credit else { return false }
     let whole = credit.map { ($0.name ?? $0.artist.name) + ($0.joinphrase ?? "") }.joined()
-    let names = credit.flatMap {
-      [$0.name ?? "", $0.artist.name] + ($0.artist.aliases ?? []).map(\.name)
+    let names = credit.flatMap { (credit: Credit) -> [String] in
+      let aliases: [String] = (credit.artist.aliases ?? []).map(\.name)
+      return [credit.name ?? "", credit.artist.name] + aliases
     }
     return same(whole, artist) || names.contains { same($0, artist) }
   }
