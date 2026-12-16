@@ -778,8 +778,8 @@ enum SyncScenarios {
 
   @MainActor private static func eventually(_ condition: () -> Bool) async throws {
     let clock = ContinuousClock()
-    // Presenter delivery on a cold CI simulator took longer than 8 seconds (run 43073928834).
-    let deadline = clock.now.advanced(by: .seconds(20))
+    // Presenter delivery on a slow CI simulator took longer than 20 seconds (run 49702239956).
+    let deadline = clock.now.advanced(by: .seconds(60))
     while !condition() {
       if clock.now >= deadline {
         throw Failure(description: "A file change did not refresh the library")
