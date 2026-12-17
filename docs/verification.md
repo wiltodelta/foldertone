@@ -47,7 +47,7 @@ The Duo's inner display, VoiceOver and a physical iPhone were not checked.
 
 ## Release 1.8.0
 
-Build 1, archived by `scripts/release.sh` from commit `6541292` (tag `v1.8.0`) after CI passed on it, was uploaded and submitted for App Review on 2026-12-16. Version 1.7.0 was withdrawn from review the same day before Apple reviewed it, so 1.8.0 also brings the changes of 1.6.0 and 1.7.0 to the App Store, and its version record was renamed. Reading them back, all 47 version pages matched `metadata/`. The physical checks in `release.md` were not run for this build.
+Build 1, archived by `scripts/release.sh` from commit `6541292` (tag `v1.8.0`) after CI passed on it, was uploaded and submitted for App Review on 2026-12-16. Version 1.7.0 was withdrawn from review the same day before Apple reviewed it, so 1.8.0 also brings the changes of 1.6.0 and 1.7.0 to the App Store, and its version record was renamed. Reading them back, all 47 version pages matched `metadata/`. The same day it was withdrawn and submitted again with the same build to replace the five App Store screenshots, which still showed the interface before 1.6.0, with the six in `screenshots/`. The physical checks in `release.md` were not run for this build.
 
 ## Release 1.7.0
 

@@ -251,6 +251,14 @@ final class FoldertoneUITests: XCTestCase {
     XCTAssertTrue(app.navigationBars["Now playing"].waitForExistence(timeout: 5))
     sleep(2)
     attach(app, name: "player")
+    app.buttons["closePlayer"].tap()
+    let album = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'album-'"))
+      .firstMatch
+    XCTAssertTrue(album.waitForExistence(timeout: 5))
+    album.tap()
+    XCTAssertTrue(app.buttons["albumArtist"].waitForExistence(timeout: 5))
+    sleep(2)
+    attach(app, name: "album")
   }
 
   /// Launches with --isolated-storage, so a run on a real iPhone never touches the owner's library.

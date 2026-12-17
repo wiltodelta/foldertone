@@ -65,7 +65,7 @@ Attach or link a small sample set generated from `FoldertoneTests/Fixtures`, bec
 
 ## Screenshots
 
-Capture them last, from the submitted build, using the Debug-only `--sample-library` launch argument described in `README.md`. Use the iPhone device classes App Store Connect currently requires. The project targets iPhone only, so no iPad set is needed.
+`screenshots/` holds the App Store set too: library, player and album, each in light and dark, taken by `scripts/capture-screenshots.sh` at the 1206 by 2622 pixels of the 6.1-inch slot (`APP_IPHONE_61`), the only set uploaded. Only `en-US` has screenshots; every other locale shows them. When the pictured UI changed, replace them in App Store Connect before `--submit`: `scripts/release.sh` does not upload them, they cannot change while a version waits for review, and they must have no alpha channel. The project targets iPhone only, so no iPad set is needed.
 
 ## Personal website
 
