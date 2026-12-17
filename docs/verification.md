@@ -41,6 +41,8 @@ Library, albums, album, artist, search and player renders were inspected with 30
 
 Ignoring disc numbers, merging compilations into one artist's album, keeping guests as separate artists, dropping album order in playlists, leaving old covers in the catalog, letting a bright detail outweigh the background, coloring gray covers and darkening the shades each made the engine scenarios fail.
 
+CI on macOS 26 then failed the `formats` scenario: that system decodes the percent-encoded © of the iTunes year key to a replacement character, where version 27 returns nothing, so the year of M4A files was lost. Tag names are now compared undecoded, and the scenarios pass on both.
+
 The Duo's inner display, VoiceOver and a physical iPhone were not checked.
 
 ## Release 1.7.0

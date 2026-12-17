@@ -134,7 +134,7 @@ private struct AlbumNumbers {
   var year: Int?
 
   static func isAlbumArtist(_ item: AVMetadataItem) -> Bool {
-    ["TPE2", "TP2", "aART", "ALBUMARTIST", "ALBUM ARTIST"].contains(name(item))
+    ["TPE2", "TP2", "aART", "ALBUMARTIST", "ALBUM%20ARTIST"].contains(name(item))
   }
 
   mutating func read(_ item: AVMetadataItem) async {
@@ -150,12 +150,10 @@ private struct AlbumNumbers {
     }
   }
 
-  /// The format's own key. iTunes keys hold a Latin-1 ©, which has no valid UTF-8 decoding.
+  /// The format's own key, still percent-encoded: iTunes keys hold a Latin-1 ©, which iOS
+  /// versions decode differently.
   private static func name(_ item: AVMetadataItem) -> String? {
-    guard let key = item.identifier?.rawValue.split(separator: "/", maxSplits: 1).last else {
-      return nil
-    }
-    return key.removingPercentEncoding ?? String(key)
+    item.identifier?.rawValue.split(separator: "/", maxSplits: 1).last.map(String.init)
   }
 
   /// "3/12", or the second big-endian word that iTunes tags hold it in.
