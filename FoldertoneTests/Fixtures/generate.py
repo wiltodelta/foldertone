@@ -36,6 +36,8 @@ def generate(output: Path) -> None:
             "-map", "0:a", "-c:a", codec,
             "-metadata", f"title=Tagged {label}", "-metadata", "artist=Fixture artist",
             "-metadata", "album=Fixture album",
+            "-metadata", "album_artist=Fixture band", "-metadata", "track=3/12",
+            "-metadata", "disc=2/2", "-metadata", "date=1997-05-21",
         ]
         if codec in {"libmp3lame", "flac", "aac", "alac"}:
             command += ["-map", "1:v", "-c:v", "png", "-disposition:v", "attached_pic"]

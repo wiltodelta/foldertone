@@ -15,7 +15,7 @@ enum Palette {
 
 extension View {
   /// A borderless, transparent library List row with the earlier 24-point margins and width cap.
-  fileprivate func libraryRow() -> some View {
+  func libraryRow() -> some View {
     frame(maxWidth: 680, alignment: .leading).frame(maxWidth: .infinity)
       .listRowInsets(EdgeInsets(top: 0, leading: 24, bottom: 0, trailing: 24))
       .listRowBackground(Color.clear).listRowSeparator(.hidden)
@@ -31,7 +31,7 @@ extension View {
   }
 
   @ViewBuilder
-  fileprivate func musicGlassButton(prominent: Bool = false) -> some View {
+  func musicGlassButton(prominent: Bool = false) -> some View {
     if #available(iOS 26, *) {
       if prominent {
         buttonStyle(.glassProminent).tint(Palette.button)
@@ -83,6 +83,20 @@ private struct SheetCloseButton: View {
   }
 }
 
+extension View {
+  /// The compact player at the bottom of the library and every page below it.
+  func miniPlayer(_ player: MusicPlayer, show: @escaping () -> Void) -> some View {
+    safeAreaInset(edge: .bottom) {
+      if let track = player.current {
+        SearchAwareInset {
+          MiniPlayer(player: player, track: track, open: show)
+            .padding(.horizontal, 16).padding(.bottom, 8)
+        }
+      }
+    }
+  }
+}
+
 private enum AppLinks {
   static let privacy = URL(string: "https://wiltodelta.com/projects/foldertone/privacy/")!
   static let support = URL(string: "https://wiltodelta.com/projects/foldertone/support/")!
@@ -98,6 +112,7 @@ struct LibraryView: View {
   @AppStorage("selectedPlaylistID") private var selectedPlaylistID = ""
   @State private var managingSources = false
   @State private var pendingPlaybackPath: String?
+  @State private var path: [LibraryRoute] = []
 
   private var selectedPlaylist: Playlist? {
     library.playlists.first { $0.id == selectedPlaylistID }
@@ -113,27 +128,67 @@ struct LibraryView: View {
 
   private var playlistTracks: [Track] {
     guard let playlist = selectedPlaylist else { return library.tracks }
-    return library.tracks.filter { playlist.trackIDs.contains($0.id) }
+    return library.tracks(in: playlist)
   }
 
-  private var filtered: [Track] {
-    guard !query.isEmpty else { return playlistTracks }
-    return playlistTracks.filter {
-      $0.title.localizedCaseInsensitiveContains(query)
-        || $0.displayArtist.localizedCaseInsensitiveContains(query)
+  private func matches(_ text: String) -> Bool { text.localizedCaseInsensitiveContains(query) }
+
+  private func filtered(_ tracks: [Track]) -> [Track] {
+    guard !query.isEmpty else { return tracks }
+    return tracks.filter {
+      matches($0.title) || matches($0.displayArtist) || $0.album.map(matches) == true
+    }
+  }
+
+  /// The albums of the selected playlist, or those a search finds in it.
+  private func albums(in tracks: [Track]) -> [Album] {
+    let albums: [Album]
+    if selectedPlaylist == nil {
+      albums = library.catalog.albums
+    } else {
+      let ids = Set(tracks.map(\.id))
+      albums = library.catalog.albums.filter { $0.tracks.contains { ids.contains($0.id) } }
+    }
+    guard !query.isEmpty else { return albums }
+    return albums.filter { matches($0.title) || matches($0.displayArtist) }
+  }
+
+  private func artists(in tracks: [Track]) -> [Artist] {
+    guard !query.isEmpty else { return [] }
+    let ids = Set(tracks.map(\.id))
+    return library.catalog.artists.filter { artist in
+      matches(artist.name) && artist.tracks.contains { ids.contains($0.id) }
     }
   }
 
   var body: some View {
-    NavigationStack {
+    let tracks = playlistTracks
+    let filtered = filtered(tracks)
+    NavigationStack(path: $path) {
       // A plain List keeps the earlier scroll layout and adds native swipe actions on songs.
       List {
         if library.tracks.isEmpty && library.playlists.isEmpty {
           emptyLibrary.libraryRow().padding(.top, 16)
         } else {
-          libraryHeader.libraryRow().padding(.top, 16).padding(.bottom, 20)
-          ForEach(filtered) { track in trackRow(track).libraryRow() }
-          if filtered.isEmpty {
+          libraryHeader(count: tracks.count, filtered: filtered)
+            .libraryRow().padding(.top, 16).padding(.bottom, 20)
+          let artists = artists(in: tracks)
+          let albums = albums(in: tracks)
+          if !artists.isEmpty { artistRows(artists) }
+          if albums.count > 1 || (!query.isEmpty && !albums.isEmpty) { albumShelf(albums) }
+          // While searching, what was found comes first and Play all stands by the songs it plays.
+          if !query.isEmpty && !filtered.isEmpty {
+            ListHeading(text: "Songs").padding(.vertical, 6)
+            playAllButton(filtered).libraryRow().padding(.vertical, 6)
+          }
+          ForEach(filtered) { track in
+            SongButton(
+              library: library, player: player, track: track, tracks: filtered,
+              context: playbackContext, playlistID: selectedPlaylist?.id, open: open
+            )
+            .libraryRow()
+          }
+          if filtered.isEmpty && artists.isEmpty && albums.isEmpty {
             Group {
               if query.isEmpty && selectedPlaylist != nil {
                 ContentUnavailableView(
@@ -149,14 +204,11 @@ struct LibraryView: View {
       }
       .listStyle(.plain)
       // Inside the searchable content, so the inset can see whether search is active.
-      .safeAreaInset(edge: .bottom) {
-        if let track = player.current {
-          SearchAwareInset {
-            MiniPlayer(player: player, track: track) { showingPlayer = true }
-              .padding(.horizontal, 16).padding(.bottom, 8)
-          }
-        }
-      }
+      .miniPlayer(player) { showingPlayer = true }
+      .modifier(
+        LibraryLinks(
+          library: library, player: player, showPlayer: { showingPlayer = true }, open: open)
+      )
       .scrollContentBackground(.hidden)
       .contentMargins(.bottom, 28, for: .scrollContent)
       .background(Palette.background)
@@ -175,7 +227,7 @@ struct LibraryView: View {
             .accessibilityIdentifier("addMusic")
         }
       }
-      .searchable(text: $query, prompt: "Find a song or artist")
+      .searchable(text: $query, prompt: "Find a song, artist or album")
       .scrollDismissesKeyboard(.interactively)
       .refreshable { await library.refresh() }
       .fileImporter(
@@ -199,7 +251,12 @@ struct LibraryView: View {
           }
         #endif
       }
-      .sheet(isPresented: $showingPlayer) { PlayerView(player: player) }
+      .sheet(isPresented: $showingPlayer) {
+        PlayerView(player: player, catalog: library.catalog) { route in
+          showingPlayer = false
+          open(route)
+        }
+      }
       .sheet(isPresented: $managingSources) { SourceManagerView(library: library) }
       .onChange(of: library.playlists.map(\.id), initial: true) {
         if !selectedPlaylistID.isEmpty && selectedPlaylist == nil { selectedPlaylistID = "" }
@@ -266,9 +323,8 @@ struct LibraryView: View {
     .frame(maxWidth: .infinity).padding(.bottom, 24)
   }
 
-  private var libraryHeader: some View {
-    let count = playlistTracks.count
-    return VStack(alignment: .leading, spacing: 20) {
+  private func libraryHeader(count: Int, filtered: [Track]) -> some View {
+    VStack(alignment: .leading, spacing: 20) {
       HStack {
         Menu {
           Picker("Playlist", selection: $selectedPlaylistID) {
@@ -301,62 +357,70 @@ struct LibraryView: View {
           .accessibilityLabel(Text("\(count) songs"))
         Spacer()
       }
-      HStack(spacing: 8) {
-        if library.isRefreshing { ProgressView().controlSize(.mini) }
-        Text(library.status).font(.caption).foregroundStyle(Palette.secondaryText)
+      if query.isEmpty {
+        HStack(spacing: 8) {
+          if library.isRefreshing { ProgressView().controlSize(.mini) }
+          Text(library.status).font(.caption).foregroundStyle(Palette.secondaryText)
+        }
+        playAllButton(filtered)
       }
-      Button {
-        player.playAll(filtered, context: playbackContext)
-      } label: {
-        // Inside a List a label defaults to its title alone; keep the play glyph.
-        Label("Play all", systemImage: "play.fill").labelStyle(.titleAndIcon)
-          .frame(maxWidth: .infinity)
-      }
-      .font(.headline).controlSize(.large).musicGlassButton(prominent: true)
-      .buttonBorderShape(.capsule).disabled(filtered.isEmpty)
-      .accessibilityIdentifier("playAll")
     }
   }
 
-  private func trackRow(_ track: Track) -> some View {
-    let isCurrent = player.current?.id == track.id
-    return Button {
-      // Tapping the current song pauses or resumes it rather than starting it again.
-      if isCurrent {
-        player.toggle()
+  private func playAllButton(_ tracks: [Track]) -> some View {
+    PlayAllButton(player: player, tracks: tracks, context: playbackContext)
+  }
+
+  @ViewBuilder
+  private func albumShelf(_ albums: [Album]) -> some View {
+    Group {
+      if query.isEmpty && selectedPlaylist == nil {
+        Button {
+          open(.albums)
+        } label: {
+          HStack(spacing: 6) {
+            Text("Albums").font(.title3.weight(.semibold))
+            Image(systemName: "chevron.forward").font(.subheadline.weight(.semibold))
+              .foregroundStyle(Palette.secondaryText).accessibilityHidden(true)
+          }
+          .frame(minHeight: 44).contentShape(.rect)
+        }
+        .buttonStyle(.plain).accessibilityIdentifier("allAlbums").libraryRow()
       } else {
-        player.play(track, in: filtered, context: playbackContext)
+        ListHeading(text: "Albums").padding(.vertical, 10)
       }
-    } label: {
-      TrackRow(
-        track: track,
-        playback: isCurrent ? (player.isPlaying ? .playing : .paused) : nil
-      )
-      .padding(.vertical, 11).contentShape(.rect)
     }
-    .buttonStyle(.plain).accessibilityIdentifier("track-\(track.title)")
-    .contextMenu {
-      if isCurrent {
-        Button("Play from Beginning", systemImage: "backward.end") { player.restart() }
+    AlbumShelf(albums: albums, open: open)
+      .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+      .padding(.bottom, 20)
+    if query.isEmpty { ListHeading(text: "Songs").padding(.vertical, 6) }
+  }
+
+  @ViewBuilder
+  private func artistRows(_ artists: [Artist]) -> some View {
+    ListHeading(text: "Artists").padding(.bottom, 4)
+    ForEach(artists) { artist in
+      Button {
+        open(.artist(artist.id))
+      } label: {
+        HStack(spacing: 14) {
+          if !dynamicTypeSize.isAccessibilitySize {
+            TrackArtwork(track: artist.albums.first?.cover ?? artist.tracks.first)
+              .frame(width: 44, height: 44).clipShape(.circle)
+          }
+          Text(artist.name).font(.body.weight(.medium))
+          Spacer(minLength: 0)
+          Image(systemName: "chevron.forward").font(.footnote.weight(.semibold))
+            .foregroundStyle(Palette.secondaryText).accessibilityHidden(true)
+        }
+        .padding(.vertical, 8).contentShape(.rect)
       }
-      Button(
-        selectedPlaylist == nil ? "Remove from Library" : "Remove from Playlist",
-        systemImage: "minus.circle", role: .destructive
-      ) { remove(track) }
-      // The library's accent tint would otherwise recolor destructive actions.
-      .tint(.red)
-    }
-    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-      Button("Remove", systemImage: "minus.circle", role: .destructive) { remove(track) }
-        .tint(.red)
+      .buttonStyle(.plain).accessibilityIdentifier("artist-\(artist.name)").libraryRow()
     }
   }
 
-  /// Hides a song from the selected playlist, or from every source in All music.
-  private func remove(_ track: Track) {
-    do { try library.remove(track, fromPlaylist: selectedPlaylist?.id) } catch {
-      library.errorMessage = error.localizedDescription
-    }
+  private func open(_ route: LibraryRoute) {
+    if path.last != route { path.append(route) }
   }
 
   private func openSelection(_ urls: [URL]) {
@@ -405,34 +469,6 @@ struct RecordArtwork: View {
   }
 }
 
-struct TrackArtwork: View {
-  var track: Track?
-  var large = false
-  @State private var artwork: UIImage?
-
-  var body: some View {
-    ZStack {
-      if let artwork {
-        Image(uiImage: artwork).resizable().scaledToFill()
-      } else if large {
-        RecordArtwork()
-      } else {
-        RoundedRectangle(cornerRadius: 12).fill(Palette.accent.opacity(0.12))
-        Image(systemName: "music.note").font(.title3).foregroundStyle(Palette.accent)
-      }
-    }
-    .clipShape(.rect(cornerRadius: large ? 32 : 12)).accessibilityHidden(true)
-    .task(id: track?.artworkFilename) {
-      artwork = nil
-      guard let filename = track?.artworkFilename else { return }
-      let url = LibraryStorage.directory.appendingPathComponent(filename)
-      let data = await Task.detached(priority: .utility) { try? Data(contentsOf: url) }.value
-      guard !Task.isCancelled else { return }
-      artwork = data.flatMap { UIImage(data: $0) }
-    }
-  }
-}
-
 enum RowPlayback {
   case playing, paused
 }
@@ -442,17 +478,25 @@ struct TrackRow: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let track: Track
   var playback: RowPlayback? = nil
+  /// On its album's page a song shows its number, and its artist only when it differs.
+  var album: Album? = nil
 
   var body: some View {
     HStack(spacing: 14) {
-      if !dynamicTypeSize.isAccessibilitySize {
-        TrackArtwork(track: track).frame(width: 52, height: 52).accessibilityHidden(true)
+      if album != nil {
+        Text(track.trackNumber.map { String($0) } ?? "")
+          .font(.body.monospacedDigit()).foregroundStyle(Palette.secondaryText)
+          .frame(minWidth: 26, alignment: .leading).accessibilityHidden(true)
+      } else if !dynamicTypeSize.isAccessibilitySize {
+        TrackArtwork(track: track).frame(width: 52, height: 52)
       }
       VStack(alignment: .leading, spacing: 5) {
         Text(track.title).font(.body.weight(.medium)).foregroundStyle(.primary)
           .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-        Text(track.displayArtist).font(.subheadline).foregroundStyle(Palette.secondaryText)
-          .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+        if album?.artist != track.displayArtist {
+          Text(track.displayArtist).font(.subheadline).foregroundStyle(Palette.secondaryText)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+        }
         if dynamicTypeSize.isAccessibilitySize {
           Text(track.duration.clockText).font(.caption.monospacedDigit()).foregroundStyle(
             Palette.secondaryText)
@@ -544,7 +588,11 @@ struct MiniPlayer: View {
 struct PlayerView: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let player: MusicPlayer
+  let catalog: MusicCatalog
+  /// Closes the player and opens an album or an artist in the library.
+  let open: (LibraryRoute) -> Void
   @Environment(\.dismiss) private var dismiss
+  @State private var tint: CoverTint?
   @State private var scrubPosition = 0.0
   @State private var isScrubbing = false
   @State private var showingQueue = false
@@ -569,7 +617,8 @@ struct PlayerView: View {
             systemImage: player.isPlaying ? "pause.fill" : "play.fill"
           ).font(.title).frame(width: compact ? 40 : 64, height: compact ? 40 : 64)
         }
-        .musicGlassButton(prominent: true).buttonBorderShape(.circle)
+        .musicGlassButton(prominent: true)
+        .buttonBorderShape(.circle)
         .accessibilityIdentifier("playerPlayPause")
         Button {
           player.next()
@@ -617,14 +666,35 @@ struct PlayerView: View {
   }
 
   private var trackMetadata: some View {
-    VStack(spacing: 8) {
+    VStack(spacing: 0) {
       Text(player.current?.title ?? "").font(.title.weight(.bold)).multilineTextAlignment(
         .center)
-      Text(player.current?.displayArtist ?? "").font(.body).foregroundStyle(Palette.secondaryText)
-      if let album = player.current?.album, !album.isEmpty {
-        Text(album).font(.subheadline).foregroundStyle(Palette.secondaryText)
+      if let track = player.current {
+        if let artist = catalog.artist(of: track) {
+          Button {
+            open(.artist(artist.id))
+          } label: {
+            LinkLabel(text: track.displayArtist).font(.body)
+          }
+          .accessibilityHint("Go to Artist").accessibilityIdentifier("openArtist")
+        } else {
+          Text(track.displayArtist).font(.body).foregroundStyle(Palette.secondaryText)
+            .padding(.top, 8)
+        }
+        if let album = catalog.album(of: track) {
+          Button {
+            open(.album(album.id))
+          } label: {
+            LinkLabel(
+              text: [album.title, track.year.map { String($0) }].compactMap { $0 }
+                .joined(separator: " · ")
+            ).font(.subheadline)
+          }
+          .accessibilityHint("Go to Album").accessibilityIdentifier("openAlbum")
+        }
       }
     }
+    .buttonStyle(.plain)
   }
 
   private var timeline: some View {
@@ -657,17 +727,16 @@ struct PlayerView: View {
         let coverSize =
           dynamicTypeSize.isAccessibilitySize
           ? 120
-          : min(
-            320, max(120, min(geometry.size.width - 64, geometry.size.height * 0.34)))
+          // What the title, the timeline and the controls leave, so a short screen shows them all.
+          : min(400, max(120, min(geometry.size.width - 64, geometry.size.height - 410)))
         if geometry.size.width > geometry.size.height {
           HStack(spacing: 24) {
             if !dynamicTypeSize.isAccessibilitySize && geometry.size.width >= 700 {
-              TrackArtwork(track: player.current, large: true)
+              TrackArtwork(track: player.current, size: .full)
                 .frame(
                   width: min(180, geometry.size.height * 0.65),
                   height: min(180, geometry.size.height * 0.65)
                 )
-                .accessibilityHidden(true)
             }
             VStack(spacing: 0) {
               ScrollView {
@@ -683,9 +752,9 @@ struct PlayerView: View {
         } else {
           ScrollView {
             VStack(spacing: 24) {
-              TrackArtwork(track: player.current, large: true)
-                .frame(width: coverSize, height: coverSize).padding(.top, 16)
-                .accessibilityHidden(true)
+              TrackArtwork(track: player.current, size: .full)
+                .frame(width: coverSize, height: coverSize)
+                .shadow(color: .black.opacity(0.18), radius: 20, y: 10).padding(.top, 8)
               trackMetadata
               timeline
             }
@@ -695,7 +764,8 @@ struct PlayerView: View {
           .safeAreaInset(edge: .bottom, spacing: 0) { transportControls() }
         }
       }
-      .background(Palette.background)
+      .coverBackdrop(tint)
+      .readsCoverTint(of: player.current, into: $tint)
       .navigationTitle("Now playing").navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

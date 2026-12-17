@@ -18,6 +18,10 @@ struct Track: Identifiable, Codable, Equatable, Sendable {
   var album: String? = nil
   var artworkFilename: String? = nil
   var metadataVersion: Int? = nil
+  var albumArtist: String? = nil
+  var trackNumber: Int? = nil
+  var discNumber: Int? = nil
+  var year: Int? = nil
 
   var url: URL { LibraryStorage.directory.appendingPathComponent(filename) }
   /// The artist tag, or a placeholder in the person's current language when the file has none.
@@ -26,6 +30,12 @@ struct Track: Identifiable, Codable, Equatable, Sendable {
   var removalKey: String { contentHash ?? id }
   func isRemoved(by keys: Set<String>) -> Bool {
     keys.contains(id) || contentHash.map(keys.contains) == true
+  }
+}
+
+extension Sequence where Element == Track {
+  var byID: [Track.ID: Track] {
+    Dictionary(map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
   }
 }
 
@@ -52,8 +62,9 @@ extension Logger {
 }
 
 enum LibraryStorage {
-  /// Raising it rereads every track's tags; 2 decodes legacy code pages.
-  static let metadataVersion = 3
+  /// Raising it rereads every track's tags; 2 decodes legacy code pages,
+  /// 4 adds the album artist, the track and disc numbers and the year.
+  static let metadataVersion = 4
   /// UI tests launch with --isolated-storage, so a run on a real iPhone keeps the owner's
   /// sources, index, local copies and selected playlist untouched.
   static let isolated: Bool = {
@@ -86,7 +97,8 @@ enum LibraryStorage {
 struct Playlist: Identifiable, Equatable {
   let id: String
   let name: String
-  let trackIDs: Set<String>
+  /// In playing order.
+  let trackIDs: [String]
 }
 
 struct MusicSource: Identifiable, Hashable {
@@ -115,6 +127,50 @@ struct SyncResult: Sendable {
   var pendingURLs: [URL] = []
 }
 
+/// Where a song stands on its album, under the names each tag format gives it.
+private struct AlbumNumbers {
+  var track: Int?
+  var disc: Int?
+  var year: Int?
+
+  static func isAlbumArtist(_ item: AVMetadataItem) -> Bool {
+    ["TPE2", "TP2", "aART", "ALBUMARTIST", "ALBUM ARTIST"].contains(name(item))
+  }
+
+  mutating func read(_ item: AVMetadataItem) async {
+    switch Self.name(item) {
+    case "TRCK", "TRK", "TRACKNUMBER", "trkn": track = await Self.position(item) ?? track
+    case "TPOS", "TPA", "DISCNUMBER", "disk": disc = await Self.position(item) ?? disc
+    case "TDRC", "TYER", "TYE", "DATE", "YEAR", "%A9day":
+      guard let text = try? await item.load(.stringValue), let value = Int(text.prefix(4)),
+        (1000...9999).contains(value)
+      else { return }
+      year = value
+    default: break
+    }
+  }
+
+  /// The format's own key. iTunes keys hold a Latin-1 ©, which has no valid UTF-8 decoding.
+  private static func name(_ item: AVMetadataItem) -> String? {
+    guard let key = item.identifier?.rawValue.split(separator: "/", maxSplits: 1).last else {
+      return nil
+    }
+    return key.removingPercentEncoding ?? String(key)
+  }
+
+  /// "3/12", or the second big-endian word that iTunes tags hold it in.
+  private static func position(_ item: AVMetadataItem) async -> Int? {
+    var number: Int?
+    if let text = try? await item.load(.stringValue) {
+      number = Int(text.prefix { $0.isNumber })
+    } else if let data = try? await item.load(.dataValue), data.count >= 4 {
+      let bytes = Array(data.prefix(4))
+      number = Int(bytes[2]) << 8 | Int(bytes[3])
+    }
+    return number.flatMap { $0 > 0 ? $0 : nil }
+  }
+}
+
 actor FolderImporter {
   private let log = Logger(subsystem: Logger.subsystem, category: "Sync")
   private var isSynchronizing = false
@@ -127,8 +183,7 @@ actor FolderImporter {
     isSynchronizing = true
     defer { isSynchronizing = false }
     try LibraryStorage.prepareDirectory()
-    var catalog = Dictionary(
-      previous.tracks.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+    var catalog = previous.tracks.byID
     var memberships = previous.memberships
     var pending = 0
     var failures = 0
@@ -285,12 +340,17 @@ actor FolderImporter {
         guard try await asset.load(.isPlayable) else { throw CocoaError(.fileReadCorruptFile) }
         let duration = try await asset.load(.duration).seconds
         let metadata = try await asset.load(.metadata)
-        var tagged: [String?] = [nil, nil, nil]
+        var tagged: [String?] = [nil, nil, nil, nil]
+        var numbers = AlbumNumbers()
         var artworkFilename: String?
         for item in metadata {
-          let field = [.commonKeyTitle, .commonKeyArtist, .commonKeyAlbumName].firstIndex {
-            $0 == item.commonKey
-          }
+          let field =
+            AlbumNumbers.isAlbumArtist(item)
+            ? 3
+            : [.commonKeyTitle, .commonKeyArtist, .commonKeyAlbumName].firstIndex {
+              $0 == item.commonKey
+            }
+          await numbers.read(item)
           if let field, let value = try? await item.load(.stringValue),
             !value.isEmpty
           {
@@ -308,6 +368,7 @@ actor FolderImporter {
         let title = text[0] ?? url.deletingPathExtension().lastPathComponent
         let artist = text[1] ?? ""
         let album = text[2]
+        let albumArtist = text[3]
         if artworkFilename == nil && url.pathExtension.lowercased() == "flac" {
           do {
             if let image = try FlacArtwork.embeddedImage(in: data) {
@@ -325,7 +386,8 @@ actor FolderImporter {
             filename: filename, sourceSignature: signature,
             duration: duration.isFinite ? duration : 0, sourcePath: path,
             contentHash: hash, album: album, artworkFilename: artworkFilename,
-            metadataVersion: LibraryStorage.metadataVersion))
+            metadataVersion: LibraryStorage.metadataVersion, albumArtist: albumArtist,
+            trackNumber: numbers.track, discNumber: numbers.disc, year: numbers.year))
       } catch {
         if let old, !result.tracks.contains(where: { $0.id == old.id }) {
           result.tracks.append(old)
@@ -402,7 +464,9 @@ final class MusicLibrary {
 
   /// Tracks visible in All music: indexed tracks minus songs the user removed.
   private(set) var tracks: [Track] = []
-  private var visibleMemberships: [String: Set<String>] = [:]
+  /// The albums and artists of those tracks.
+  private(set) var catalog = MusicCatalog()
+  private var visibleMemberships: [String: [String]] = [:]
   private var removedMemberships: [String: Set<String>] = [:]
   private(set) var isRefreshing = false
   private(set) var status = String(localized: "Your music, in one place.")
@@ -452,7 +516,7 @@ final class MusicLibrary {
   /// Recomputes what the library shows after the index, the sources or removed songs change.
   private func publish() {
     var visible = Set(index.unassigned)
-    var memberships: [String: Set<String>] = [:]
+    var memberships: [String: [String]] = [:]
     var removedIDs: [String: Set<String>] = [:]
     for source in sources {
       let id = source.saved.id
@@ -462,13 +526,21 @@ final class MusicLibrary {
         keys.isEmpty
         ? []
         : Set(index.tracks.filter { members.contains($0.id) && $0.isRemoved(by: keys) }.map(\.id))
-      memberships[id] = members.subtracting(removed)
+      let playlist = index.tracks.filter { members.contains($0.id) && !removed.contains($0.id) }
+      memberships[id] = MusicCatalog.folderOrder(playlist).map(\.id)
       removedIDs[id] = removed
-      visible.formUnion(members.subtracting(removed))
+      visible.formUnion(playlist.map(\.id))
     }
     visibleMemberships = memberships
     removedMemberships = removedIDs
     tracks = index.tracks.filter { visible.contains($0.id) }.map(withFoundCover)
+    catalog = MusicCatalog(tracks)
+  }
+
+  /// A playlist's songs in its own order.
+  func tracks(in playlist: Playlist) -> [Track] {
+    let known = tracks.byID
+    return playlist.trackIDs.compactMap { known[$0] }
   }
 
   private func withFoundCover(_ track: Track) -> Track {
@@ -546,7 +618,10 @@ final class MusicLibrary {
     if let image { saved = await importer.saveArtwork(image, as: name) }
     guard !Task.isCancelled else { return }
     covers.record(saved, for: query)
-    if saved != nil { tracks = tracks.map(withFoundCover) }
+    if saved != nil {
+      tracks = tracks.map(withFoundCover)
+      catalog.replaceTracks(with: tracks)
+    }
   }
 
   private func updateSources(_ change: (inout [Source]) -> Void) throws {
@@ -750,8 +825,11 @@ final class MusicLibrary {
         let result = try await importer.synchronize(
           sources.map { SyncSource(id: $0.saved.id, url: $0.url) }, previous: index,
           forcePaths: forced)
-        index = result.index
-        publish()
+        // Most refreshes find nothing new, and a large library takes time to group.
+        if result.index != index {
+          index = result.index
+          publish()
+        }
         pendingFileURLs = result.pendingURLs
         if observing { rebuildObservers() }
         if result.failures > 0 {

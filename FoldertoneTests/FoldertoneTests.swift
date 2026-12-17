@@ -33,6 +33,10 @@ import ImageIO
     @MainActor func testFoldersBecomePlaylistsAndSingleFileRequestsPlayback() async throws {
       try await SyncScenarios.playlistsAndFiles()
     }
+    @MainActor func testSongsFormAlbumsAndArtists() async throws {
+      try await SyncScenarios.albumsAndArtists()
+    }
+    func testCoverColorsKeepTextReadable() throws { try SyncScenarios.coverTints() }
     @MainActor func testRemovedSongsStayRemovedUntilRestored() async throws {
       try await SyncScenarios.removedSongs()
     }
@@ -354,8 +358,8 @@ enum SyncScenarios {
     try await library.disconnectSource(id: rootID)
     try check(
       library.playlists.allSatisfy { $0.id != rootID }
-        && nested.trackIDs.isSubset(of: Set(library.tracks.map(\.id)))
-        && rootTracks.isDisjoint(with: Set(library.tracks.map(\.id))),
+        && Set(nested.trackIDs).isSubset(of: library.tracks.map(\.id))
+        && Set(rootTracks).isDisjoint(with: library.tracks.map(\.id)),
       "Disconnect must remove only unshared membership and keep overlapping tracks")
     for source in library.connections { try await library.disconnectSource(id: source.id) }
     let reopened = MusicLibrary(defaults: defaults)
@@ -628,6 +632,10 @@ enum SyncScenarios {
     try check(library.tracks.count == 2, "Both tagged tracks must be imported")
     try await eventually { library.tracks.allSatisfy { $0.artworkFilename != nil } }
     try check(
+      library.catalog.albums[0].cover?.artworkFilename == library.tracks[0].artworkFilename
+        && library.catalog.artists[0].albums == library.catalog.albums,
+      "The album must show the cover as soon as it is found")
+    try check(
       service.urls.count == 10 && Set(service.urls).count == 2,
       "Tracks of one album must share one search, repeated while the service is busy")
     let cover = LibraryStorage.directory.appendingPathComponent(library.tracks[0].artworkFilename!)
@@ -834,12 +842,166 @@ enum SyncScenarios {
       try check(
         item.artist == "Fixture artist" && item.album == "Fixture album",
         "Embedded artist and album must be read for " + format)
+      // Each format keeps these under names of its own.
+      try check(
+        item.trackNumber == 3 && item.discNumber == 2 && item.year == 1997
+          && item.albumArtist == "Fixture band",
+        "The number, disc, year and album artist must be read for " + format)
       try check(
         item.artworkFilename.map {
           FileManager.default.fileExists(
             atPath: LibraryStorage.directory.appendingPathComponent($0).path)
         } == true, "Embedded cover must be decoded for " + format)
     }
+  }
+
+  /// Where each format keeps a song's place on its album, and how songs form albums.
+  @MainActor static func albumsAndArtists() async throws {
+    let f = try Fixture()
+    defer { f.cleanup() }
+    let name = "FoldertoneAlbumTests.\(UUID().uuidString)"
+    guard let defaults = UserDefaults(suiteName: name) else {
+      throw Failure(description: "Missing defaults")
+    }
+    defer { defaults.removePersistentDomain(forName: name) }
+    let audio = try untaggedMP3()
+    let root = f.root.appendingPathComponent("Albums", isDirectory: true)
+    func write(_ path: String, _ frames: [(String, String)]) throws {
+      let url = root.appendingPathComponent(path)
+      try FileManager.default.createDirectory(
+        at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+      let tag = id3(version: 3, frames: frames.map { ($0.0, Data([0]) + Data($0.1.utf8)) })
+      try (tag + audio + Data(path.utf8)).write(to: url)
+    }
+    // Titles sort against the track numbers; 10 sorts before 2 as text.
+    for (number, title) in [("1/10", "Zero"), ("2/10", "Yellow"), ("10/10", "Amber")] {
+      try write(
+        "Band - First/\(title).mp3",
+        [
+          ("TIT2", title), ("TPE1", number == "2/10" ? "Band feat. Guest" : "Band"),
+          ("TALB", "First"), ("TRCK", number), ("TYER", "1997"),
+        ])
+    }
+    // The track numbers run against the discs.
+    for disc in ["1", "2"] {
+      try write(
+        "Band - Double/CD\(disc)/01.mp3",
+        [
+          ("TIT2", "Side \(3 - Int(disc)!)"), ("TPE1", "Band"), ("TALB", "Double"),
+          ("TPOS", disc), ("TRCK", "\(3 - Int(disc)!)"), ("TYER", "1990"),
+        ])
+    }
+    for artist in ["Alice", "Bob"] {
+      try write(
+        "Mix/\(artist).mp3", [("TIT2", artist), ("TPE1", artist), ("TALB", "Summer mix")])
+      try write(
+        "Tagged/\(artist).mp3",
+        [("TIT2", artist), ("TPE1", artist), ("TALB", "Tribute"), ("TPE2", "The Curator")])
+    }
+    // The same album name by another artist is another album.
+    try write("Other/first.mp3", [("TIT2", "Else"), ("TPE1", "Other"), ("TALB", "First")])
+    try write("Loose/song.mp3", [("TIT2", "Alone"), ("TPE1", "Band")])
+    let library = MusicLibrary(defaults: defaults)
+    try library.addSources([root])
+    await library.refresh()
+    let catalog = library.catalog
+    let albums = catalog.albums.map { "\($0.title)/\($0.artist ?? "-")/\($0.tracks.count)" }
+    try check(
+      Set(albums) == [
+        "First/Band/3", "Double/Band/2", "Summer mix/-/2", "Tribute/The Curator/2", "First/Other/1",
+      ], "Songs must form albums by album artist, folder and artist: \(albums)")
+    let first = catalog.albums.first { $0.title == "First" && $0.artist == "Band" }!
+    try check(
+      first.tracks.map(\.title) == ["Zero", "Yellow", "Amber"] && first.year == 1997,
+      "An album must follow its track numbers: \(first.tracks.map(\.title))")
+    let double = catalog.albums.first { $0.title == "Double" }!
+    try check(
+      double.tracks.map(\.title) == ["Side 2", "Side 1"], "Discs must follow their numbers")
+    guard let band = catalog.artists.first(where: { $0.name == "Band" }) else {
+      throw Failure(description: "Missing artist")
+    }
+    try check(
+      band.albums.map(\.title) == ["Double", "First"]
+        && band.songsWithoutAlbum.map(\.title) == ["Alone"] && band.tracks.count == 6,
+      "An artist must have their albums by year and their other songs")
+    try check(
+      catalog.artist(of: first.tracks[1]) == band && catalog.album(of: first.tracks[1]) == first,
+      "A song with a guest must lead to its main artist")
+    try check(
+      catalog.artists.first { $0.name == "Alice" }?.tracks.count == 2,
+      "A compilation's artist must have only their own songs to play")
+    let playlist = library.playlists[0]
+    try check(
+      library.tracks(in: playlist).map(\.title) == [
+        "Side 2", "Side 1", "Zero", "Yellow", "Amber", "Alone", "Alice", "Bob", "Else", "Alice",
+        "Bob",
+      ],
+      "A folder playlist must play its folders in turn and albums in their order: "
+        + "\(library.tracks(in: playlist).map(\.title))")
+    let wave = try await FolderImporter().synchronize(
+      [SyncSource(id: "wave", url: try SampleLibrary.createAlbums())], previous: LibraryIndex()
+    ).index
+    let anchor = try track("Anchor", in: wave)
+    try check(
+      anchor.trackNumber == 2 && anchor.year == 2019, "A WAV file's ID3 chunk must be read")
+  }
+
+  static func coverTints() throws {
+    func cover(_ paint: (CGContext) -> Void) -> CGImage {
+      let context = CGContext(
+        data: nil, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!,
+        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+      paint(context)
+      return context.makeImage()!
+    }
+    func solid(_ red: CGFloat, _ green: CGFloat, _ blue: CGFloat, share: CGFloat = 1) -> CGImage {
+      cover {
+        $0.setFillColor(red: 0.5, green: 0.5, blue: 0.5, alpha: 1)
+        $0.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+        $0.setFillColor(red: red, green: green, blue: blue, alpha: 1)
+        $0.fill(CGRect(x: 0, y: 0, width: 64, height: 64 * share))
+      }
+    }
+    let covers = [
+      solid(1, 0, 0), solid(0, 0.6, 0.2, share: 0.3), solid(0.1, 0.2, 0.9), solid(1, 1, 0),
+      solid(1, 1, 1), solid(0, 0, 0),
+    ]
+    let tints = covers.compactMap { CoverTint($0) }
+    try check(tints.count == covers.count, "Every cover must give a color")
+    try check(
+      tints[0].hue == 0 && abs(tints[1].hue - 1 / 2.7) < 0.05 && abs(tints[2].hue - 0.65) < 0.05,
+      "The color must be the cover's own, even when it fills a third: \(tints.map(\.hue))")
+    try check(
+      tints[4].saturation == 0 && tints[5].saturation == 0, "White and black must stay gray")
+    let calm = cover {
+      $0.setFillColor(red: 0.25, green: 0.35, blue: 0.5, alpha: 1)
+      $0.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+      $0.setFillColor(red: 1, green: 0, blue: 0, alpha: 1)
+      $0.fill(CGRect(x: 0, y: 0, width: 64, height: 16))
+    }
+    try check(
+      abs((CoverTint(calm)?.hue ?? 0) - 0.6) < 0.05,
+      "A bright detail must not outweigh a calm background")
+    func contrast(_ left: Double, _ right: Double) -> Double {
+      (max(left, right) + 0.05) / (min(left, right) + 0.05)
+    }
+    for tint in tints + ["Harbor", "Tides", "Ночь"].map(CoverTint.init(name:)) {
+      // The app's secondary text: the label color at 72% over the background.
+      for (luminance, label) in [(0.7, 0.0), (0.035, 1.0)] {
+        let back = tint.shade(luminance: luminance)
+        try check(abs(back.luminance - luminance) < 0.005, "A shade must have its luminance")
+        func mix(_ value: Double) -> Double { value * 0.28 + label * 0.72 }
+        let text = CoverTint.RGB(red: mix(back.red), green: mix(back.green), blue: mix(back.blue))
+        try check(
+          contrast(text.luminance, back.luminance) >= 4.5,
+          "Secondary text must stay readable on hue \(tint.hue)")
+      }
+    }
+    try check(
+      CoverTint(name: "Harbor") == CoverTint(name: "Harbor")
+        && CoverTint(name: "Harbor") != CoverTint(name: "Tides"),
+      "Albums without a cover must differ and keep their color")
   }
 
   static func tagEncodings() async throws {

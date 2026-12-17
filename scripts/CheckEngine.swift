@@ -22,6 +22,8 @@ import Foundation
         ("overlap", { try await SyncScenarios.overlappingSources() }),
         ("legacy", { try await SyncScenarios.legacyIndex() }),
         ("playlists", { try await SyncScenarios.playlistsAndFiles() }),
+        ("albums", { try await SyncScenarios.albumsAndArtists() }),
+        ("tint", { try SyncScenarios.coverTints() }),
         ("source-management", { try await SyncScenarios.sourceManagement() }),
         ("removed", { try await SyncScenarios.removedSongs() }),
         ("cache", { try await SyncScenarios.cacheCleanup() }),

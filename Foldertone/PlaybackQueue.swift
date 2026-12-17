@@ -53,7 +53,7 @@ struct PlaybackQueue {
   mutating func reconcile(with updated: [Track]) {
     ordered = updated
     if isShuffled {
-      let catalog = Dictionary(updated.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+      let catalog = updated.byID
       tracks = tracks.compactMap { catalog[$0.id] }
       let known = Set(tracks.map(\.id))
       tracks += updated.filter { !known.contains($0.id) }.shuffled()

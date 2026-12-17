@@ -20,6 +20,9 @@ struct FoldertoneApp: App {
               if arguments.contains("--sample-library") {
                 try library.connect(SampleLibrary.create())
               }
+              if arguments.contains("--sample-albums") {
+                try library.connect(SampleLibrary.createAlbums())
+              }
               // scripts/capture-screenshots.sh passes a synthetic folder from the host.
               if let flag = arguments.firstIndex(of: "--library-folder"),
                 arguments.indices.contains(flag + 1)

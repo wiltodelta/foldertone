@@ -64,7 +64,9 @@ xcodebuild archive -project Foldertone.xcodeproj -scheme Foldertone -configurati
 APP="$WORK/Foldertone.xcarchive/Products/Applications/Foldertone.app"
 [[ -f "$APP/PrivacyInfo.xcprivacy" ]] || { echo "Archive lacks PrivacyInfo.xcprivacy" >&2; exit 1; }
 [[ -d "$WORK/Foldertone.xcarchive/dSYMs/Foldertone.app.dSYM" ]] || { echo "Archive lacks a dSYM" >&2; exit 1; }
-DEBUG_FLAGS='--(sample-library|sample-file|empty-library|library-folder|isolated-storage)'
+# Every launch argument in the sources is Debug-only.
+DEBUG_FLAGS="$(grep -ohE '"--[a-z-]+"' Foldertone/*.swift | tr -d '"' | sort -u | paste -sd '|' -)"
+[[ -n "$DEBUG_FLAGS" ]] || { echo "Found no Debug launch arguments to check for" >&2; exit 1; }
 if strings "$APP/Foldertone" | grep -Eq -- "$DEBUG_FLAGS"; then
   echo "Release binary contains a Debug launch argument" >&2; exit 1
 fi

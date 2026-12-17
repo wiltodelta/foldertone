@@ -33,6 +33,16 @@ A reported pause failure during playlist playback reproduced on an iOS 26.5 simu
 
 On 2026-12-14 the library adopted Folderframe's folder list and the system's default search placement. The UI suite passed on iPhone 17 and iPhone Duo simulators running iOS 27.2, and `scripts/check-engine.sh` passed. It found that disconnecting a folder from its own screen left that screen open; the screen now closes. Keeping the mini-player visible during search, and confirming Disconnect without removing the folder, each made the suite fail. The Folders sheet, its confirmation and the library with the search field were inspected in the light appearance. Dark appearance and the largest text sizes of the Folders sheet, VoiceOver and a physical iPhone were not checked.
 
+## Albums, artists and cover colors
+
+On 2026-12-16 the library gained album and artist pages, the album shelf, search for both, and covers that color the player. The full suite passed on an iPhone 17 simulator running iOS 27.2, as did `scripts/check-engine.sh`, a signing-disabled Release device build and the comparison of exported localization keys with the catalog.
+
+Library, albums, album, artist, search and player renders were inspected with 30 synthetic songs: in light and dark, at the largest accessibility text size, in landscape and with Increase Contrast on iPhone 17 (Increase Contrast without the album list and artist page), and partly on iPhone SE and the iPhone Duo cover screen. They found two faults, both fixed and rendered again: search results started below the keyboard, and on the Duo a cover sized by a share of the height pushed the timeline under the controls.
+
+Ignoring disc numbers, merging compilations into one artist's album, keeping guests as separate artists, dropping album order in playlists, leaving old covers in the catalog, letting a bright detail outweigh the background, coloring gray covers and darkening the shades each made the engine scenarios fail.
+
+The Duo's inner display, VoiceOver and a physical iPhone were not checked.
+
 ## Release 1.7.0
 
 Build 1, archived by `scripts/release.sh` from commit `96d0f95` (tag `v1.7.0`) after CI passed on it, was uploaded and submitted for App Review on 2026-12-15. Version 1.6.0 was withdrawn from review the same day before Apple reviewed it, so 1.7.0 also brings its icon, folder list and search to the App Store, and its version record was renamed. The review notes now name the cover search. The physical checks in `release.md`, including the cover search on an iPhone, were not run for this build.

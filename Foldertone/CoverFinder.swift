@@ -298,7 +298,7 @@ extension CoverFinder {
   }
 
   /// Letters and digits without case, accents or width; names made only of symbols stay whole.
-  private static func folded(_ text: String) -> String {
+  static func folded(_ text: String) -> String {
     let text = text.precomposedStringWithCompatibilityMapping.folding(
       options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
     let letters = text.filter { $0.isLetter || $0.isNumber }

@@ -19,7 +19,7 @@ Your original files are only read, never changed.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="screenshots/library-dark.png">
-    <img src="screenshots/library.png" alt="Library with a folder playlist, Play all and the mini-player" width="300">
+    <img src="screenshots/library.png" alt="Library with album covers, songs, Play all and the mini-player" width="300">
   </picture>
 </p>
 
@@ -31,6 +31,8 @@ Your original files are only read, never changed.
 
 Tap the playing song to pause it and tap again to resume; touch and hold a song to play it from the beginning or remove it, or swipe it left to remove it. A removed song stays in Files and stays out of the playlist until you restore it under Folders, in that folder's Removed Songs.
 
+Above the songs, a shelf of covers opens albums in their track order. Tap an artist or album name in the player, or find one with search, to open its page.
+
 Each connected folder has a separate playlist. Choose among them with the playlist selector. Selecting one audio file starts it playing after its local copy is ready and does not create a playlist. Audio files can also open in Foldertone through the system document-opening flow.
 
 The app supports multiple files and folders from On My iPhone, iCloud Drive, and connected Files providers, subject to the access those providers expose. It remembers the selected sources and playlist. Use Folders in the toolbar or in the playlist menu to open the connected sources; swipe one to disconnect it, or open it to rename, reconnect, or restore removed songs. Disconnecting leaves the original files in Files and keeps tracks shared with other sources.
@@ -38,7 +40,7 @@ The app supports multiple files and folders from On My iPhone, iCloud Drive, and
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="screenshots/player-dark.png">
-    <img src="screenshots/player.png" alt="Now playing with cover art, timeline, transport, shuffle, repeat and Up next" width="300">
+    <img src="screenshots/player.png" alt="Now playing in the colors of the cover, with links to the artist and album, timeline, transport, shuffle, repeat and Up next" width="300">
   </picture>
 </p>
 
@@ -53,7 +55,7 @@ press **Play all**.
 
 The AVFoundation player handles MP3, FLAC, AAC/M4A, ALAC, WAV, and AIFF. The test bundle includes real synthetic samples for these codecs, including tagged MP3, FLAC, AAC, and ALAC. Codec decoding and tags are checked separately from physical-device playback.
 
-Track titles, artists, albums, and embedded covers are read from file metadata. A file without a title uses its filename. A file without cover art gets a cover found online, or the built-in placeholder. Covers are downsampled for display. The reader uses the full AVFoundation metadata collection so Vorbis text tags in FLAC are included, with a bounded RFC 9639 PICTURE parser for embedded FLAC covers that AVFoundation omits. Tags written in an old code page, such as Windows-1251 Cyrillic, Shift-JIS, GBK, Big5 or Korean, Greek, Hebrew, Arabic, Thai and Central European pages, are decoded from the bytes AVFoundation reads as Latin-1; the reading whose words look real in their own script wins, with the device's languages breaking ties, and Western text stays as written. Cyrillic that a tagger stored as the low byte of each UTF-16 character, so that "Что ты" reads as "'B> BK", is restored too.
+Track titles, artists, album artists, albums, track and disc numbers, years, and embedded covers are read from file metadata. A file without a title uses its filename. A file without cover art gets a cover found online, or a tile with the initials of its album. Covers are downsampled for display. The reader uses the full AVFoundation metadata collection so Vorbis text tags in FLAC are included, with a bounded RFC 9639 PICTURE parser for embedded FLAC covers that AVFoundation omits. Tags written in an old code page, such as Windows-1251 Cyrillic, Shift-JIS, GBK, Big5 or Korean, Greek, Hebrew, Arabic, Thai and Central European pages, are decoded from the bytes AVFoundation reads as Latin-1; the reading whose words look real in their own script wins, with the device's languages breaking ties, and Western text stays as written. Cyrillic that a tagger stored as the low byte of each UTF-16 character, so that "Что ты" reads as "'B> BK", is restored too.
 
 The interface is localized into every language iOS offers, from `Foldertone/Localizable.xcstrings`.
 

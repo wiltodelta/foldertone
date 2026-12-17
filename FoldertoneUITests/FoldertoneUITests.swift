@@ -185,6 +185,52 @@ final class FoldertoneUITests: XCTestCase {
     XCTAssertTrue(source.waitForNonExistence(timeout: 10), "The folder must be disconnected")
   }
 
+  @MainActor
+  func testAlbumsAndArtists() {
+    let app = launch("--empty-library", "--sample-albums")
+    let harbor = app.buttons["album-Harbor"]
+    XCTAssertTrue(harbor.waitForExistence(timeout: 20))
+    harbor.tap()
+    // The album plays by track number, against the order of the titles.
+    let zenith = app.buttons["track-Zenith"]
+    let anchor = app.buttons["track-Anchor"]
+    XCTAssertTrue(zenith.waitForExistence(timeout: 5))
+    XCTAssertLessThan(zenith.frame.minY, anchor.frame.minY)
+    attach(app, name: "Album")
+    app.buttons["playAll"].tap()
+    let mini = app.buttons["openPlayer"]
+    XCTAssertTrue(mini.waitForExistence(timeout: 10), "Pages below the library keep the player")
+    mini.tap()
+    let next = app.buttons["playerNext"]
+    XCTAssertTrue(next.waitForExistence(timeout: 5))
+    next.tap()
+    attach(app, name: "Album playing")
+    // The player leads to the artist, whose page leads to the other album with its two discs.
+    app.buttons["openArtist"].tap()
+    XCTAssertTrue(next.waitForNonExistence(timeout: 5), "Opening the artist closes the player")
+    XCTAssertTrue(
+      mini.label.contains("Anchor"), "Next must follow the album's order, got \(mini.label)")
+    let tides = app.buttons["album-Tides"]
+    XCTAssertTrue(tides.waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["track-Driftwood"].exists, "Songs without an album are listed too")
+    attach(app, name: "Artist")
+    tides.tap()
+    XCTAssertTrue(app.staticTexts["Disc 2"].waitForExistence(timeout: 5))
+    for _ in 0..<3 { app.buttons["BackButton"].firstMatch.tap() }
+    app.buttons["allAlbums"].tap()
+    XCTAssertTrue(tides.waitForExistence(timeout: 5))
+    app.buttons["BackButton"].firstMatch.tap()
+    let search = app.searchFields.firstMatch
+    if !search.waitForExistence(timeout: 2) { app.buttons["Search"].tap() }
+    search.tap()
+    search.typeText("coast")
+    let artist = app.buttons["artist-Coastline"]
+    XCTAssertTrue(artist.waitForExistence(timeout: 5))
+    attach(app, name: "Search")
+    artist.tap()
+    XCTAssertTrue(tides.waitForExistence(timeout: 5))
+  }
+
   /// README screenshots; scripts/capture-screenshots.sh supplies the folder.
   @MainActor
   func testReadmeScreenshots() throws {

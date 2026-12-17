@@ -138,13 +138,13 @@ final class MusicPlayer {
 
   func toggle() { player.rate == 0 ? resume() : pause() }
   func reconcile(with tracks: [Track], playlists: [Playlist] = []) {
-    let catalog = Dictionary(tracks.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+    let catalog = tracks.byID
     switch context {
     case .library:
       queue.reconcile(with: tracks)
     case .playlist(let id):
       let ids = playlists.first(where: { $0.id == id })?.trackIDs ?? []
-      queue.reconcile(with: tracks.filter { ids.contains($0.id) })
+      queue.reconcile(with: ids.compactMap { catalog[$0] })
     case .selection:
       queue.reconcile(with: queue.ordered.compactMap { catalog[$0.id] })
     }

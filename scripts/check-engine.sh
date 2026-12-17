@@ -14,6 +14,8 @@ xcrun swiftc -D DEBUG -D SYNC_STANDALONE -parse-as-library \
   -target "$(uname -m)-apple-macos14.0" \
   "$PROJECT_ROOT/Foldertone/MusicLibrary.swift" \
   "$PROJECT_ROOT/Foldertone/CoverFinder.swift" \
+  "$PROJECT_ROOT/Foldertone/CoverTint.swift" \
+  "$PROJECT_ROOT/Foldertone/MusicCatalog.swift" \
   "$PROJECT_ROOT/Foldertone/SourceObserver.swift" \
   "$PROJECT_ROOT/Foldertone/PlaybackQueue.swift" \
   "$PROJECT_ROOT/Foldertone/SampleLibrary.swift" \

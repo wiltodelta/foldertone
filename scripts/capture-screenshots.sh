@@ -41,6 +41,8 @@ xcodebuild build-for-testing -project "$ROOT/Foldertone.xcodeproj" -scheme Folde
 mkdir -p "$ROOT/screenshots"
 for appearance in light dark; do
   xcrun simctl ui "$DEVICE" appearance "$appearance"
+  # A busy Mac restyles the screen late, and the app would be captured in the old appearance.
+  sleep 20
   RESULT="$WORK/$appearance.xcresult"
   TEST_RUNNER_FOLDERTONE_SCREENSHOT_FOLDER="$FOLDER" xcodebuild test-without-building \
     -project "$ROOT/Foldertone.xcodeproj" -scheme Foldertone -destination "$DESTINATION" \

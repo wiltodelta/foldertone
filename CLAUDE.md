@@ -4,7 +4,7 @@ Act as a principal iOS engineer building Foldertone, a music player for files an
 
 - Read `README.md` for the product goal and initial scope.
 - Open `Foldertone.xcodeproj`, scheme `Foldertone`. The deployment target is iOS 17.0; there are no external dependencies.
-- `FolderImporter` persists per-source synchronization snapshots and coordinates read-only access. `MusicLibrary` owns observable library state; `MusicPlayer` owns AVPlayer and remote commands. `CoverFinder` is the only code that uses the network; tests and isolated launches never do.
+- `FolderImporter` persists per-source synchronization snapshots and coordinates read-only access. `MusicLibrary` owns observable library state; `MusicPlayer` owns AVPlayer and remote commands. `CoverFinder` is the only code that uses the network; tests and isolated launches never do. `MusicCatalog` builds albums and artists from the tracks; `CoverTint` picks cover colors by luminance, so check contrast there rather than per screen.
 - Follow `docs/product.md` for folder playlists, single-file playback, metadata, and queue behavior.
 - Follow `~/Documents/GitHub/claude-config/docs/ios-apps.md` for the shared native iOS appearance and accessibility conventions.
 - Release with `scripts/release.sh` through the App Store Connect API key; the key's `.p8` stays in `~/.appstoreconnect/private_keys/` and its IDs in the ignored `.env`, never in the public repository.
