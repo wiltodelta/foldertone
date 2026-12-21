@@ -1,13 +1,13 @@
 # Foldertone
 
-**Your folders, your playlists.**
+**Turn folders into playlists.**
 
-Foldertone plays the audio files you already own on your iPhone. Choose a
-folder in Files and it becomes a playlist, with every track from its
-subfolders in one flat list.
+Foldertone is a music player for iPhone. Choose a folder in Files and play
+every song in it, including tracks in nested album folders.
 
-Add, rename, move or delete music in that folder and the playlist follows.
-Your original files are only read, never changed.
+Add a song to one of those albums and it joins the playlist automatically.
+Foldertone picks up changes while it’s open and checks again when you
+return. Your original files stay untouched.
 
 [**Download on the App Store**](https://apps.apple.com/app/foldertone/id6835675011)
  · iOS 17+ · iPhone
@@ -19,8 +19,19 @@ Your original files are only read, never changed.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="screenshots/library-dark.png">
-    <img src="screenshots/library.png" alt="Library with album covers, songs, Play all and the mini-player" width="300">
+    <img src="screenshots/library.png" alt="Library with two albums, songs and the mini-player" width="300">
   </picture>
+</p>
+
+## From folder to playlist
+
+The Road Trip folder contains two album folders, Night Tide and Sun Trails.
+Adding Blue Hour to Night Tide puts it in Road Trip the next time you open
+Foldertone.
+
+<p align="center">
+  <img src="screenshots/playlist.png" alt="Road Trip with eight songs from two album folders" width="260">
+  <img src="screenshots/new-song.png" alt="Road Trip with nine songs, now playing Blue Hour" width="260">
 </p>
 
 ## How it works
@@ -107,10 +118,14 @@ For a populated simulator preview, add `--sample-library` to the scheme's launch
 
 ### Screenshots
 
-`scripts/capture-screenshots.sh MUSIC_FOLDER` regenerates the README
-screenshots in light and dark appearance on its own simulator and deletes it
-afterward. Give it a folder of synthetic audio only; the folder name becomes
-the playlist name.
+Run `scripts/capture-screenshots.sh` with Python 3 and ffmpeg on the PATH.
+It creates two albums with original covers and synthetic audio, adds a song
+to one album during playback, and opens a separate folder of codec samples.
+The script captures the app on a temporary simulator and deletes it afterward.
+
+To capture only the library, player and album in both appearances, pass a
+folder of synthetic music as the first argument. Its name becomes the playlist
+name.
 
 ### App icon
 

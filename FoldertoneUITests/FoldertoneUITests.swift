@@ -47,13 +47,14 @@ final class FoldertoneUITests: XCTestCase {
   }
 
   @MainActor
-  func testLibrarySearchAndPlayback() {
+  func testLibrarySearchAndPlayback() throws {
     let app = launch("--empty-library", "--sample-library")
     let first = app.buttons["track-01 - Slow morning"]
     expectation(for: NSPredicate(format: "enabled == true"), evaluatedWith: app.buttons["playAll"])
     waitForExpectations(timeout: 20)
     app.buttons["playlistPicker"].tap()
     app.buttons["Sample music"].tap()
+    try app.performAccessibilityAudit(for: [.sufficientElementDescription, .trait])
     attach(app, name: "Library")
     let search = app.searchFields.firstMatch
     if !search.waitForExistence(timeout: 2) {
@@ -87,6 +88,10 @@ final class FoldertoneUITests: XCTestCase {
     waitForExpectations(timeout: 5)
     mini.tap()
     XCTAssertTrue(app.navigationBars["Now playing"].waitForExistence(timeout: 5))
+    let position = app.sliders["Playback position"]
+    XCTAssertTrue(
+      (position.value as? String)?.contains("second") == true, position.debugDescription)
+    try app.performAccessibilityAudit(for: [.sufficientElementDescription, .trait])
     attach(app, name: "Now playing")
     app.buttons["playerPlayPause"].tap()
     let paused = NSPredicate(format: "label == %@", "Play")
@@ -240,6 +245,12 @@ final class FoldertoneUITests: XCTestCase {
     let app = launch("--empty-library", "--library-folder", folder)
     // Play all only after the whole folder is indexed, so it starts from the first track.
     XCTAssertTrue(app.staticTexts["Up to date"].waitForExistence(timeout: 30))
+    let fixtures = ProcessInfo.processInfo.environment["FOLDERTONE_SCREENSHOT_FIXTURES"]
+    if fixtures != nil {
+      app.buttons["playlistPicker"].tap()
+      app.buttons["Road Trip"].tap()
+      attach(app, name: "playlist")
+    }
     app.buttons["playAll"].tap()
     let mini = app.buttons["openPlayer"]
     XCTAssertTrue(mini.waitForExistence(timeout: 10))
@@ -247,6 +258,18 @@ final class FoldertoneUITests: XCTestCase {
       for: NSPredicate(format: "label == %@", "Pause"), evaluatedWith: app.buttons["miniPlayPause"])
     waitForExpectations(timeout: 15)
     attach(app, name: "library")
+    if let fixtures {
+      let root = URL(fileURLWithPath: fixtures)
+      XCUIDevice.shared.press(.home)
+      let added = root.appending(path: "Road Trip/Night Tide/Blue Hour.mp3")
+      try FileManager.default.copyItem(at: root.appending(path: "Blue Hour.mp3"), to: added)
+      app.activate()
+      let song = app.buttons["track-Blue Hour"]
+      XCTAssertTrue(song.waitForExistence(timeout: 40))
+      song.tap()
+      sleep(2)
+      attach(app, name: "new-song")
+    }
     mini.tap()
     XCTAssertTrue(app.navigationBars["Now playing"].waitForExistence(timeout: 5))
     sleep(2)
@@ -259,6 +282,15 @@ final class FoldertoneUITests: XCTestCase {
     XCTAssertTrue(app.buttons["albumArtist"].waitForExistence(timeout: 5))
     sleep(2)
     attach(app, name: "album")
+    if let fixtures {
+      let formats = URL(fileURLWithPath: fixtures).appending(path: "Audio Formats")
+      app.terminate()
+      launch("--empty-library", "--library-folder", formats.path, into: app)
+      XCTAssertTrue(app.staticTexts["Up to date"].waitForExistence(timeout: 30))
+      app.buttons["playlistPicker"].tap()
+      app.buttons["Audio Formats"].tap()
+      attach(app, name: "formats")
+    }
   }
 
   /// Launches with --isolated-storage, so a run on a real iPhone never touches the owner's library.

@@ -556,6 +556,7 @@ struct MiniPlayer: View {
         }.contentShape(.rect)
       }
       .buttonStyle(.plain).accessibilityIdentifier("openPlayer")
+      .accessibilityHint("Now playing")
       // The 44-point frame sits inside the label so the whole target takes the tap;
       // outside it, only the glyph is hittable.
       // Icon controls keep their size, as the player's transport does; labels stay available.
@@ -712,7 +713,14 @@ struct PlayerView: View {
           }
           isScrubbing = editing
         }
-      ).accessibilityLabel("Playback position")
+      )
+      .accessibilityLabel("Playback position")
+      .accessibilityValue(
+        Text(
+          verbatim: Duration.seconds((isScrubbing ? scrubPosition : player.elapsed).rounded(.down))
+            .formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide))
+        )
+      )
       HStack {
         Text((isScrubbing ? scrubPosition : player.elapsed).clockText)
         Spacer()

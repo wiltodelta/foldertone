@@ -65,7 +65,9 @@ Attach or link a small sample set generated from `FoldertoneTests/Fixtures`, bec
 
 ## Screenshots
 
-`screenshots/` holds the App Store set too: library, player and album, each in light and dark, taken by `scripts/capture-screenshots.sh` at the 1206 by 2622 pixels of the 6.1-inch slot (`APP_IPHONE_61`), the only set uploaded. Only `en-US` has screenshots; every other locale shows them. When the pictured UI changed, replace them in App Store Connect before `--submit`: `scripts/release.sh` does not upload them, they cannot change while a version waits for review, and they must have no alpha channel. The project targets iPhone only, so no iPad set is needed.
+Run `scripts/capture-screenshots.sh` without arguments for the synthetic Road Trip playlist. Inspect the playlist, covers, newly added song, player and format samples in that order. Replace the player shot with a verified Lock Screen capture from an iPhone before describing Lock Screen controls in the screenshots. Verify the screenshot dimensions against the destination slot in App Store Connect.
+
+Only `en-US` has screenshots; every other locale shows them. When the pictured UI changed, replace them in App Store Connect before `--submit`: `scripts/release.sh` does not upload them, they cannot change while a version waits for review, and they must have no alpha channel. The project targets iPhone only, so no iPad set is needed.
 
 ## Personal website
 
