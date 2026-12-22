@@ -9,7 +9,7 @@ Add a song to one of those albums and it joins the playlist automatically.
 Foldertone picks up changes while it’s open and checks again when you
 return. Your original files stay untouched.
 
-[**Download on the App Store**](https://apps.apple.com/app/foldertone/id6835675011)
+[**Download on the App Store**](https://apps.apple.com/app/apple-store/id6835675011?pt=129506087&ct=foldertone_github&mt=8)
  · iOS 17+ · iPhone
  · [Website](https://wiltodelta.com/projects/foldertone/)
  · by [Victor Kuznetsov](https://wiltodelta.com/)
