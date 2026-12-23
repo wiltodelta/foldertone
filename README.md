@@ -58,7 +58,7 @@ The app supports multiple files and folders from On My iPhone, iCloud Drive, and
 ## Install
 
 Get Foldertone free from the
-[App Store](https://apps.apple.com/app/foldertone/id6835675011). It needs an
+[App Store](https://apps.apple.com/app/apple-store/id6835675011?pt=129506087&ct=foldertone_github&mt=8). It needs an
 iPhone with iOS 17 or later. Tap **+**, choose a folder or songs in Files, and
 press **Play all**.
 
