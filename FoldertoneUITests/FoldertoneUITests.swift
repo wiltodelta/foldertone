@@ -11,9 +11,9 @@ final class FoldertoneUITests: XCTestCase {
     waitForExpectations(timeout: 15)
     app.buttons["playlistPicker"].tap()
     XCTAssertFalse(app.buttons["Sample music"].exists)
-    app.buttons["All music"].tap()
+    app.buttons["All Music"].tap()
     mini.tap()
-    XCTAssertTrue(app.navigationBars["Now playing"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.navigationBars["Now Playing"].waitForExistence(timeout: 5))
     attach(app, name: "Single file playback")
   }
 
@@ -87,12 +87,12 @@ final class FoldertoneUITests: XCTestCase {
     expectation(for: playing, evaluatedWith: app.buttons["miniPlayPause"])
     waitForExpectations(timeout: 5)
     mini.tap()
-    XCTAssertTrue(app.navigationBars["Now playing"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.navigationBars["Now Playing"].waitForExistence(timeout: 5))
     let position = app.sliders["Playback position"]
     XCTAssertTrue(
       (position.value as? String)?.contains("second") == true, position.debugDescription)
     try app.performAccessibilityAudit(for: [.sufficientElementDescription, .trait])
-    attach(app, name: "Now playing")
+    attach(app, name: "Now Playing")
     app.buttons["playerPlayPause"].tap()
     let paused = NSPredicate(format: "label == %@", "Play")
     expectation(for: paused, evaluatedWith: app.buttons["playerPlayPause"])
@@ -103,14 +103,14 @@ final class FoldertoneUITests: XCTestCase {
     XCTAssertEqual(app.buttons["toggleShuffle"].value as? String, "On")
     app.buttons["cycleRepeat"].tap()
     XCTAssertEqual(app.buttons["cycleRepeat"].value as? String, "Playlist")
-    app.buttons["Up next"].tap()
-    XCTAssertTrue(app.navigationBars["Up next"].waitForExistence(timeout: 5))
+    app.buttons["Up Next"].tap()
+    XCTAssertTrue(app.navigationBars["Up Next"].waitForExistence(timeout: 5))
     app.buttons["closeUpNext"].tap()
     app.buttons["closePlayer"].tap()
     XCTAssertTrue(app.buttons["Shuffle"].waitForNonExistence(timeout: 5), "The player must close")
     app.buttons["playAll"].tap()
     mini.tap()
-    XCTAssertTrue(app.navigationBars["Now playing"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.navigationBars["Now Playing"].waitForExistence(timeout: 5))
     XCTAssertEqual(app.buttons["toggleShuffle"].value as? String, "On")
     app.buttons["closePlayer"].tap()
     app.terminate()
@@ -243,7 +243,7 @@ final class FoldertoneUITests: XCTestCase {
       throw XCTSkip("Run through scripts/capture-screenshots.sh")
     }
     let app = launch("--empty-library", "--library-folder", folder)
-    // Play all only after the whole folder is indexed, so it starts from the first track.
+    // Play All only after the whole folder is indexed, so it starts from the first track.
     XCTAssertTrue(app.staticTexts["Up to date"].waitForExistence(timeout: 30))
     let fixtures = ProcessInfo.processInfo.environment["FOLDERTONE_SCREENSHOT_FIXTURES"]
     if fixtures != nil {
@@ -271,7 +271,7 @@ final class FoldertoneUITests: XCTestCase {
       attach(app, name: "new-song")
     }
     mini.tap()
-    XCTAssertTrue(app.navigationBars["Now playing"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.navigationBars["Now Playing"].waitForExistence(timeout: 5))
     sleep(2)
     attach(app, name: "player")
     app.buttons["closePlayer"].tap()

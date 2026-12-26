@@ -2997,7 +2997,7 @@
         }
       }
     },
-    "All music" : {
+    "All Music" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -4517,7 +4517,7 @@
         }
       }
     },
-    "Choose files or folders" : {
+    "Choose Files or Folders" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -10427,7 +10427,7 @@
         }
       }
     },
-    "Music folder" : {
+    "Music Folder" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -11035,7 +11035,7 @@
         }
       }
     },
-    "Next track" : {
+    "Next Track" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -11643,7 +11643,7 @@
         }
       }
     },
-    "Now playing" : {
+    "Now Playing" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -14075,7 +14075,7 @@
         }
       }
     },
-    "Play all" : {
+    "Play All" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -15291,7 +15291,7 @@
         }
       }
     },
-    "Previous track" : {
+    "Previous Track" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -18635,7 +18635,7 @@
         }
       }
     },
-    "Restore a song to bring it back to the playlist and All music. Its file stays in Files." : {
+    "Restore a song to bring it back to the playlist and All Music. Its file stays in Files." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -23804,7 +23804,7 @@
         }
       }
     },
-    "Unknown artist" : {
+    "Unknown Artist" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
@@ -24108,7 +24108,7 @@
         }
       }
     },
-    "Up next" : {
+    "Up Next" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {

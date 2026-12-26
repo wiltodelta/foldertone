@@ -58,7 +58,7 @@ The App Store page lives in `metadata/`: `metadata/locales/<locale>.json` holds 
 ```text
 Foldertone plays audio files the user already has. It has no account or server, finds missing album covers through MusicBrainz and the Cover Art Archive, and opens with an empty library until music is chosen.
 
-To review: unzip the attached Foldertone Sample Music folder into Files (On My iPhone or iCloud Drive), tap + in Foldertone, and choose that folder. It becomes one playlist, including its subfolders. Press Play all, then tap the mini-player for the full player, shuffle, repeat, and Up next. Adding or deleting a file in that folder updates the playlist.
+To review: unzip the attached Foldertone Sample Music folder into Files (On My iPhone or iCloud Drive), tap + in Foldertone, and choose that folder. It becomes one playlist, including its subfolders. Press Play All, then tap the mini-player for the full player, shuffle, repeat, and Up Next. Adding or deleting a file in that folder updates the playlist.
 
 Background audio is used only to continue playback of the user's chosen music. The sample files are synthetic tones created for testing.
 ```

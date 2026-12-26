@@ -85,9 +85,35 @@ import ImageIO
       XCTAssertEqual(player.upNext.map(\.id), tracks.dropFirst().map(\.id))
       player.toggleShuffle()
       player.playAll(tracks)
-      XCTAssertTrue(player.isShuffled, "Play all must keep shuffle chosen in the player")
+      XCTAssertTrue(player.isShuffled, "Play All must keep shuffle chosen in the player")
       let played = [player.current?.id].compactMap { $0 } + player.upNext.map(\.id)
       XCTAssertEqual(played.sorted(), tracks.map(\.id).sorted())
+      let last = try XCTUnwrap(tracks.last)
+      player.play(last, in: tracks)
+      XCTAssertTrue(player.isShuffled, "Choosing a song must keep shuffle too")
+      XCTAssertEqual(player.current?.id, last.id)
+    }
+
+    @MainActor func testUpNextFollowsPlaylistRepeat() async throws {
+      let sample = try SampleLibrary.create()
+      let tracks = try await FolderImporter().synchronize(
+        [SyncSource(id: "up-next", url: sample)], previous: LibraryIndex()
+      ).index.tracks
+      let player = MusicPlayer()
+      player.play(try XCTUnwrap(tracks.last), in: tracks)
+      XCTAssertTrue(player.upNext.isEmpty)
+      player.cycleRepeat()
+      XCTAssertEqual(
+        player.upNext.map(\.id), tracks.dropLast().map(\.id),
+        "A repeated playlist starts over after its last song")
+      player.pause()
+      player.seek(to: 7)
+      XCTAssertEqual(player.elapsed, 7, "The slider must stay where it was released")
+    }
+
+    func testClockTextCountsHours() {
+      XCTAssertEqual(189.0.clockText, "3:09")
+      XCTAssertEqual(4530.0.clockText, "1:15:30")
     }
   }
 #endif
@@ -392,7 +418,7 @@ enum SyncScenarios {
       library.playlists.first { $0.id == music }?.trackIDs.contains(one.id) == false
         && !library.tracks.contains { $0.id == one.id }
         && library.removedTracks(in: music).map(\.id) == [one.id],
-      "A removed song must leave its playlist and All music when no other source holds it")
+      "A removed song must leave its playlist and All Music when no other source holds it")
     await library.refresh()
     let moved = f.a.appendingPathComponent("Nested/Uno.wav")
     try FileManager.default.moveItem(at: f.a.appendingPathComponent("One.wav"), to: moved)
@@ -417,11 +443,11 @@ enum SyncScenarios {
     try check(
       library.playlists.first { $0.id == other }?.trackIDs.isEmpty == true
         && library.tracks.contains { $0.id == threeTrack.id },
-      "A song another source still holds must stay in All music")
+      "A song another source still holds must stay in All Music")
     try library.remove(threeTrack, fromPlaylist: nil)
     try check(
       !library.tracks.contains { $0.id == threeTrack.id },
-      "Removing from All music must remove the song from every source that holds it")
+      "Removing from All Music must remove the song from every source that holds it")
     await library.cleanupCache(keeping: [])
     let copy = library.removedTracks(in: music)[0]
     try check(
@@ -432,7 +458,7 @@ enum SyncScenarios {
       library.tracks.contains { $0.id == copy.id }
         && library.playlists.first { $0.id == music }?.trackIDs.contains(copy.id) == true
         && library.removedTracks(in: music).isEmpty,
-      "Restoring must return the song to its playlist and All music")
+      "Restoring must return the song to its playlist and All Music")
     try check(
       FileManager.default.fileExists(atPath: f.a.appendingPathComponent("Copy.wav").path)
         && FileManager.default.fileExists(atPath: three.path),

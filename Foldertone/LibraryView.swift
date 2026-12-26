@@ -10,19 +10,52 @@ enum Palette {
     })
   static let button = Color(red: 0.39, green: 0.27, blue: 0.82)
   static let background = Color(uiColor: .systemGroupedBackground)
+  /// The system secondary color measures 3.3:1 on the light grouped background.
   static let secondaryText = Color(uiColor: .label).opacity(0.72)
 }
 
+/// The widest that rows and the mini-player grow.
+let pageWidth: CGFloat = 680
+
+extension EnvironmentValues {
+  /// The side margin of system titles: 16 points, or 20 on phones at least 414 points wide.
+  /// `scenePadding` stays at 16 inside a List.
+  @Entry var pageMargin: CGFloat = 16
+}
+
+private struct PageMargins: ViewModifier {
+  @Environment(\.pageMargin) private var margin
+
+  func body(content: Content) -> some View { content.padding(.horizontal, margin) }
+}
+
+private struct PageMarginReader: ViewModifier {
+  @State private var margin: CGFloat = 16
+
+  func body(content: Content) -> some View {
+    content.environment(\.pageMargin, margin)
+      .onGeometryChange(for: CGFloat.self) {
+        let width = $0.size.width + $0.safeAreaInsets.leading + $0.safeAreaInsets.trailing
+        return width >= 414 ? 20 : 16
+      } action: {
+        margin = $0
+      }
+  }
+}
+
 extension View {
-  /// A borderless, transparent library List row with the earlier 24-point margins and width cap.
+  func pageMargins() -> some View { modifier(PageMargins()) }
+
+  /// A borderless, transparent library List row with a width cap, in line with the page's title.
   func libraryRow() -> some View {
-    frame(maxWidth: 680, alignment: .leading).frame(maxWidth: .infinity)
-      .listRowInsets(EdgeInsets(top: 0, leading: 24, bottom: 0, trailing: 24))
+    frame(maxWidth: pageWidth, alignment: .leading).frame(maxWidth: .infinity)
+      .pageMargins().listRowInsets(EdgeInsets())
       .listRowBackground(Color.clear).listRowSeparator(.hidden)
   }
 
-  fileprivate func modeIndicator(_ active: Bool) -> some View {
-    overlay(alignment: .bottom) {
+  /// Gives the player's secondary buttons one size and marks an active mode.
+  fileprivate func modeIndicator(_ active: Bool = false) -> some View {
+    frame(width: 20, height: 20).overlay(alignment: .bottom) {
       if active {
         Circle().fill(Color(uiColor: .label)).frame(width: 6, height: 6).offset(y: 8)
           .accessibilityHidden(true)
@@ -90,11 +123,35 @@ extension View {
       if let track = player.current {
         SearchAwareInset {
           MiniPlayer(player: player, track: track, open: show)
-            .padding(.horizontal, 16).padding(.bottom, 8)
+            .frame(maxWidth: pageWidth).pageMargins().padding(.bottom, 8)
         }
       }
     }
   }
+
+  /// Tells why a track did not play. An alert from a covered screen closes the sheet above it,
+  /// so the screen on top asks for it.
+  fileprivate func playbackAlert(_ player: MusicPlayer, isOnTop: Bool) -> some View {
+    alert(
+      "Could not play track",
+      isPresented: Binding(
+        get: { isOnTop && player.errorMessage != nil },
+        set: { if !$0 && isOnTop { player.errorMessage = nil } }
+      )
+    ) {
+      Button("OK") { player.errorMessage = nil }
+    } message: {
+      Text(player.errorMessage ?? "")
+    }
+  }
+
+  /// An empty grouped List turns white, so a page would flash as its last row goes.
+  fileprivate func keepsGroupedBackground() -> some View {
+    scrollContentBackground(.hidden).background(Palette.background)
+  }
+
+  /// Playback controls keep their order in right-to-left languages, as their glyphs do.
+  fileprivate func mediaDirection() -> some View { environment(\.layoutDirection, .leftToRight) }
 }
 
 private enum AppLinks {
@@ -124,7 +181,7 @@ struct LibraryView: View {
     return .library
   }
 
-  private var playlistTitle: String { selectedPlaylist?.name ?? String(localized: "All music") }
+  private var playlistTitle: String { selectedPlaylist?.name ?? String(localized: "All Music") }
 
   private var playlistTracks: [Track] {
     guard let playlist = selectedPlaylist else { return library.tracks }
@@ -176,7 +233,7 @@ struct LibraryView: View {
           let albums = albums(in: tracks)
           if !artists.isEmpty { artistRows(artists) }
           if albums.count > 1 || (!query.isEmpty && !albums.isEmpty) { albumShelf(albums) }
-          // While searching, what was found comes first and Play all stands by the songs it plays.
+          // While searching, what was found comes first and Play All stands by the songs it plays.
           if !query.isEmpty && !filtered.isEmpty {
             ListHeading(text: "Songs").padding(.vertical, 6)
             playAllButton(filtered).libraryRow().padding(.vertical, 6)
@@ -190,12 +247,10 @@ struct LibraryView: View {
           }
           if filtered.isEmpty && artists.isEmpty && albums.isEmpty {
             Group {
-              if query.isEmpty && selectedPlaylist != nil {
-                ContentUnavailableView(
-                  "This playlist is empty", systemImage: "music.note.list",
-                  description: Text("Add audio files anywhere in its folder."))
-              } else {
+              if !query.isEmpty {
                 ContentUnavailableView.search(text: query)
+              } else {
+                emptyPlaylist
               }
             }
             .libraryRow()
@@ -227,7 +282,7 @@ struct LibraryView: View {
             .accessibilityIdentifier("addMusic")
         }
       }
-      .searchable(text: $query, prompt: "Find a song, artist or album")
+      .modifier(LibrarySearch(query: $query, isEnabled: !library.tracks.isEmpty))
       .scrollDismissesKeyboard(.interactively)
       .refreshable { await library.refresh() }
       .fileImporter(
@@ -275,28 +330,46 @@ struct LibraryView: View {
       } message: {
         Text(library.errorMessage ?? "")
       }
-      .alert(
-        "Could not play track",
-        isPresented: Binding(
-          get: { player.errorMessage != nil }, set: { if !$0 { player.errorMessage = nil } }
-        )
-      ) {
-        Button("OK") { player.errorMessage = nil }
-      } message: {
-        Text(player.errorMessage ?? "")
-      }
+      .playbackAlert(player, isOnTop: !showingPlayer && !managingSources)
     }
+    .modifier(PageMarginReader())
     .tint(Palette.accent)
   }
 
+  /// Why there are no songs: they are on their way, out of reach, removed, or not there.
+  @ViewBuilder
+  private var emptyPlaylist: some View {
+    if library.isRefreshing || library.outcome == .downloading {
+      ProgressView(library.status).controlSize(.large)
+        .frame(maxWidth: .infinity).padding(.top, 60)
+    } else if library.outcome == .failed {
+      ContentUnavailableView(library.status, systemImage: "exclamationmark.triangle")
+    } else {
+      let hasRemoved = library.connections.contains {
+        $0.removedCount > 0 && (selectedPlaylist == nil || $0.id == selectedPlaylistID)
+      }
+      ContentUnavailableView(
+        "This playlist is empty", systemImage: "music.note.list",
+        description: (hasRemoved
+          ? Text(
+            "Restore a song to bring it back to the playlist and All Music. Its file stays in Files."
+          )
+          : Text("Add audio files anywhere in its folder."))
+          .foregroundStyle(Palette.secondaryText))
+    }
+  }
+
   private var emptyLibrary: some View {
-    VStack(spacing: 22) {
+    // A song the user removed is not waited for, so the library offers a fresh start.
+    let summary =
+      library.connections.contains { $0.removedCount == 0 } ? library.sourceSummary : nil
+    return VStack(spacing: 22) {
       RecordArtwork().frame(width: 168, height: 168).padding(.top, 30)
       VStack(spacing: 10) {
-        Text(library.sourceSummary ?? String(localized: "A home for your music."))
+        Text(summary ?? String(localized: "A home for your music."))
           .font(.title2.weight(.semibold)).multilineTextAlignment(.center)
         Text(
-          library.sourceSummary == nil
+          summary == nil
             ? String(
               localized: "Choose a folder to make a playlist,\nor open a song to start listening.")
             : library.status
@@ -304,10 +377,10 @@ struct LibraryView: View {
         .font(.body).foregroundStyle(Palette.secondaryText).multilineTextAlignment(.center)
       }
       Button(
-        library.sourceSummary == nil ? "Choose files or folders" : "Retry",
-        systemImage: library.sourceSummary == nil ? "folder" : "arrow.clockwise"
+        summary == nil ? "Choose Files or Folders" : "Retry",
+        systemImage: summary == nil ? "folder" : "arrow.clockwise"
       ) {
-        if library.sourceSummary == nil {
+        if summary == nil {
           choosingMusic = true
         } else {
           Task { await library.refresh() }
@@ -315,10 +388,18 @@ struct LibraryView: View {
       }
       // A List row restyles a bare label; keep the glyph beside the title.
       .labelStyle(.titleAndIcon)
-      .font(.headline).musicGlassButton(prominent: true).buttonBorderShape(.capsule)
+      .font(.headline).musicGlassButton(prominent: true)
+      // The title wraps at the largest text sizes, where a capsule would cut into its glyph.
+      .buttonBorderShape(
+        dynamicTypeSize.isAccessibilitySize ? .roundedRectangle(radius: 28) : .capsule
+      )
       .controlSize(.large).disabled(library.isRefreshing)
-      Link("Privacy Policy", destination: AppLinks.privacy)
-        .font(.footnote).accessibilityIdentifier("privacyPolicy")
+      Link(destination: AppLinks.privacy) {
+        // A List row would draw the link as plain text.
+        Text("Privacy Policy").font(.footnote).foregroundStyle(Palette.accent)
+          .frame(minHeight: 44).contentShape(.rect)
+      }
+      .accessibilityIdentifier("privacyPolicy")
     }
     .frame(maxWidth: .infinity).padding(.bottom, 24)
   }
@@ -328,13 +409,13 @@ struct LibraryView: View {
       HStack {
         Menu {
           Picker("Playlist", selection: $selectedPlaylistID) {
-            Text("All music").tag("")
+            Text("All Music").tag("")
             ForEach(library.playlists) { playlist in
               Text(playlist.name).tag(playlist.id)
             }
           }.pickerStyle(.inline)
           Divider()
-          Button("Folders", systemImage: "folder.badge.gearshape") {
+          Button("Folders", systemImage: "folder") {
             managingSources = true
           }
           .accessibilityIdentifier("manageSources")
@@ -343,7 +424,7 @@ struct LibraryView: View {
             Text(playlistTitle).font(.headline).lineLimit(
               dynamicTypeSize.isAccessibilitySize ? 2 : 1)
             Image(systemName: "chevron.down").font(.caption.weight(.semibold))
-          }.padding(.horizontal, 14).padding(.vertical, 10)
+          }.padding(.horizontal, 14).padding(.vertical, 10).frame(minHeight: 44)
         }
         .buttonStyle(.plain).musicGlassSurface(cornerRadius: 24)
         .foregroundStyle(.primary)
@@ -358,9 +439,17 @@ struct LibraryView: View {
         Spacer()
       }
       if query.isEmpty {
-        HStack(spacing: 8) {
-          if library.isRefreshing { ProgressView().controlSize(.mini) }
-          Text(library.status).font(.caption).foregroundStyle(Palette.secondaryText)
+        // Without songs the empty list itself says what is going on.
+        if count > 0 || (!library.isRefreshing && library.outcome == .complete) {
+          HStack(spacing: 8) {
+            if library.isRefreshing {
+              ProgressView().controlSize(.mini)
+            } else if library.outcome == .failed {
+              Image(systemName: "exclamationmark.triangle.fill").font(.caption)
+                .foregroundStyle(.orange).accessibilityHidden(true)
+            }
+            Text(library.status).font(.caption).foregroundStyle(Palette.secondaryText)
+          }
         }
         playAllButton(filtered)
       }
@@ -511,7 +600,7 @@ struct TrackRow: View {
             isActive: playback == .playing && !reduceMotion
           )
           .foregroundStyle(Palette.accent)
-          .accessibilityLabel(playback == .playing ? "Now playing" : "Paused")
+          .accessibilityLabel(playback == .playing ? "Now Playing" : "Paused")
       } else if !dynamicTypeSize.isAccessibilitySize {
         Text(track.duration.clockText).font(.caption.monospacedDigit()).foregroundStyle(
           Palette.secondaryText)
@@ -532,6 +621,20 @@ private struct SearchAwareInset<Content: View>: View {
   }
 }
 
+/// Search appears once there is something to find.
+private struct LibrarySearch: ViewModifier {
+  @Binding var query: String
+  let isEnabled: Bool
+
+  func body(content: Content) -> some View {
+    if isEnabled || !query.isEmpty {
+      content.searchable(text: $query, prompt: "Find a song, artist or album")
+    } else {
+      content
+    }
+  }
+}
+
 struct MiniPlayer: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   let player: MusicPlayer
@@ -542,7 +645,9 @@ struct MiniPlayer: View {
     HStack(spacing: 8) {
       Button(action: open) {
         HStack(spacing: 12) {
-          TrackArtwork(track: track).frame(width: 44, height: 44)
+          if !dynamicTypeSize.isAccessibilitySize {
+            TrackArtwork(track: track).frame(width: 44, height: 44)
+          }
           VStack(alignment: .leading, spacing: 3) {
             Text(track.title).font(.subheadline.weight(.semibold))
               .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
@@ -555,8 +660,10 @@ struct MiniPlayer: View {
           Spacer(minLength: 0)
         }.contentShape(.rect)
       }
+      // The bar stays over the list, so the largest sizes would leave little of it.
+      .dynamicTypeSize(...DynamicTypeSize.accessibility2)
       .buttonStyle(.plain).accessibilityIdentifier("openPlayer")
-      .accessibilityHint("Now playing")
+      .accessibilityHint("Now Playing")
       // The 44-point frame sits inside the label so the whole target takes the tap;
       // outside it, only the glyph is hittable.
       // Icon controls keep their size, as the player's transport does; labels stay available.
@@ -574,11 +681,11 @@ struct MiniPlayer: View {
         Button {
           player.next()
         } label: {
-          Label("Next track", systemImage: "forward.end.fill")
+          Label("Next Track", systemImage: "forward.end.fill")
             .labelStyle(.iconOnly).frame(width: 44, height: 44).contentShape(.rect)
         }
       }
-      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge).mediaDirection()
     }
     .padding(12).musicGlassSurface(cornerRadius: 28)
     // The whole bar takes touches, so a near miss never reaches the track row behind it.
@@ -606,7 +713,7 @@ struct PlayerView: View {
         Button {
           player.previous()
         } label: {
-          Label("Previous track", systemImage: "backward.end.fill")
+          Label("Previous Track", systemImage: "backward.end.fill")
             .font(.title2).frame(width: 32, height: 32)
         }
         .musicGlassButton().buttonBorderShape(.circle)
@@ -624,7 +731,7 @@ struct PlayerView: View {
         Button {
           player.next()
         } label: {
-          Label("Next track", systemImage: "forward.end.fill")
+          Label("Next Track", systemImage: "forward.end.fill")
             .font(.title2).frame(width: 32, height: 32)
         }
         .musicGlassButton().buttonBorderShape(.circle)
@@ -636,13 +743,15 @@ struct PlayerView: View {
         } label: {
           Label("Shuffle", systemImage: "shuffle").modeIndicator(player.isShuffled)
         }
-        .frame(width: 44, height: 44)
         .foregroundStyle(player.isShuffled ? Palette.accent : Palette.secondaryText)
         .accessibilityValue(player.isShuffled ? "On" : "Off")
         .accessibilityIdentifier("toggleShuffle")
         Spacer()
-        Button("Up next", systemImage: "list.bullet") { showingQueue = true }.frame(
-          width: 44, height: 44)
+        Button {
+          showingQueue = true
+        } label: {
+          Label("Up Next", systemImage: "list.bullet").modeIndicator()
+        }
         Spacer()
         Button {
           player.cycleRepeat()
@@ -653,14 +762,14 @@ struct PlayerView: View {
         .foregroundStyle(player.repeatMode == .off ? Palette.secondaryText : Palette.accent)
         .accessibilityValue(Text(player.repeatMode.title))
         .accessibilityIdentifier("cycleRepeat")
-        .frame(width: 44, height: 44)
       }
       .labelStyle(.iconOnly).font(.title3)
       .musicGlassButton().buttonBorderShape(.circle).controlSize(.large)
       .frame(maxWidth: compact ? 180 : .infinity)
     }
-    .musicGlassGroup(spacing: 16)
-    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+    // Closer than the rows are apart, or the glass of Play and Up Next runs together.
+    .musicGlassGroup(spacing: 4)
+    .dynamicTypeSize(...DynamicTypeSize.xxxLarge).mediaDirection()
     .frame(maxWidth: 520).frame(maxWidth: .infinity)
     .padding(.horizontal, compact ? 0 : 32).padding(.top, 12).padding(.bottom, 16)
     .background(Palette.background)
@@ -680,7 +789,7 @@ struct PlayerView: View {
           .accessibilityHint("Go to Artist").accessibilityIdentifier("openArtist")
         } else {
           Text(track.displayArtist).font(.body).foregroundStyle(Palette.secondaryText)
-            .padding(.top, 8)
+            .multilineTextAlignment(.center).padding(.top, 8)
         }
         if let album = catalog.album(of: track) {
           Button {
@@ -727,6 +836,7 @@ struct PlayerView: View {
         Text((player.current?.duration ?? 0).clockText)
       }.font(.caption.monospacedDigit()).foregroundStyle(Palette.secondaryText)
     }
+    .mediaDirection()
   }
 
   var body: some View {
@@ -774,16 +884,18 @@ struct PlayerView: View {
       }
       .coverBackdrop(tint)
       .readsCoverTint(of: player.current, into: $tint)
-      .navigationTitle("Now playing").navigationBarTitleDisplayMode(.inline)
+      .navigationTitle("Now Playing").navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           SheetCloseButton(id: "closePlayer") { dismiss() }
         }
       }
     }
+    .playbackAlert(player, isOnTop: !showingQueue)
     .sheet(isPresented: $showingQueue) {
+      let upNext = player.upNext
       NavigationStack {
-        List(player.upNext) { track in
+        List(upNext) { track in
           Button {
             player.playQueued(track)
             showingQueue = false
@@ -793,11 +905,12 @@ struct PlayerView: View {
           .buttonStyle(.plain)
         }
         .overlay {
-          if player.upNext.isEmpty {
+          if upNext.isEmpty {
             ContentUnavailableView("You’re all caught up", systemImage: "music.note.list")
           }
         }
-        .navigationTitle("Up next")
+        .keepsGroupedBackground()
+        .navigationTitle("Up Next").navigationBarTitleDisplayMode(.inline)
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
             SheetCloseButton(id: "closeUpNext") { showingQueue = false }
@@ -812,7 +925,8 @@ struct PlayerView: View {
 extension Double {
   var clockText: String {
     let seconds = isFinite ? max(0, Int(self)) : 0
-    return String(format: "%d:%02d", seconds / 60, seconds % 60)
+    return Duration.seconds(seconds).formatted(
+      .time(pattern: seconds < 3600 ? .minuteSecond : .hourMinuteSecond))
   }
 }
 
@@ -838,31 +952,38 @@ struct SourceManagerView: View {
             }
             .accessibilityIdentifier("source-\(source.name)")
             .swipeActions {
-              Button("Disconnect", role: .destructive) { disconnecting = source }
+              // As for songs, the accent tint would otherwise recolor destructive actions.
+              Button("Disconnect", role: .destructive) { disconnecting = source }.tint(.red)
             }
             .contextMenu {
               Button("Rename", systemImage: "pencil") { editing = source }
               Button("Disconnect", systemImage: "minus.circle", role: .destructive) {
                 disconnecting = source
               }
+              .tint(.red)
             }
           }
           .disabled(library.isRefreshing)
+        } header: {
+          SyncNote(library: library)
         } footer: {
           Text(
             "Folders become playlists. Disconnecting a source leaves its original files in Files."
           )
+          .foregroundStyle(Palette.secondaryText)
         }
         Section {
           Toggle(
             "Find Missing Covers",
             isOn: Binding(get: { library.findsCovers }, set: { library.setFindsCovers($0) })
           )
-          .accessibilityIdentifier("findCovers")
+          // The accent is too pale in the dark for the white knob.
+          .tint(Palette.button).accessibilityIdentifier("findCovers")
         } footer: {
           Text(
             "Sends the artist and album, or the song title, to MusicBrainz and downloads covers from the Cover Art Archive. Turning this off removes the covers it found."
           )
+          .foregroundStyle(Palette.secondaryText)
         }
         Section {
           Link("Privacy Policy", destination: AppLinks.privacy)
@@ -952,6 +1073,8 @@ struct SourceManagerView: View {
           }
           .accessibilityIdentifier("removedSongs")
         }
+      } header: {
+        SyncNote(library: library)
       }
       Section {
         Button("Disconnect", role: .destructive) { disconnecting = source }
@@ -963,10 +1086,26 @@ struct SourceManagerView: View {
   }
 }
 
-/// Songs removed from one source. Restoring one returns it to the playlist and All music.
+/// Why the sources cannot be changed for now.
+private struct SyncNote: View {
+  let library: MusicLibrary
+
+  var body: some View {
+    if library.isRefreshing {
+      HStack(spacing: 8) {
+        ProgressView().controlSize(.mini)
+        Text(library.status).font(.subheadline).textCase(nil)
+          .foregroundStyle(Palette.secondaryText)
+      }
+    }
+  }
+}
+
+/// Songs removed from one source. Restoring one returns it to the playlist and All Music.
 struct RemovedSongsView: View {
   let library: MusicLibrary
   let source: MusicSource
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var errorMessage: String?
 
   var body: some View {
@@ -974,7 +1113,12 @@ struct RemovedSongsView: View {
     List {
       Section {
         ForEach(tracks) { track in
-          HStack(spacing: 12) {
+          // Beside large text the button would break its title in the middle of the word.
+          let layout =
+            dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 12))
+          layout {
             TrackRow(track: track)
             Button("Restore") {
               do { try library.restore(track, in: source.id) } catch {
@@ -988,8 +1132,9 @@ struct RemovedSongsView: View {
       } footer: {
         if !tracks.isEmpty {
           Text(
-            "Restore a song to bring it back to the playlist and All music. Its file stays in Files."
+            "Restore a song to bring it back to the playlist and All Music. Its file stays in Files."
           )
+          .foregroundStyle(Palette.secondaryText)
         }
       }
     }
@@ -997,9 +1142,11 @@ struct RemovedSongsView: View {
       if tracks.isEmpty {
         ContentUnavailableView(
           "No Removed Songs", systemImage: "music.note.list",
-          description: Text("Songs you remove from \(source.name) appear here."))
+          description: Text("Songs you remove from \(source.name) appear here.")
+            .foregroundStyle(Palette.secondaryText))
       }
     }
+    .keepsGroupedBackground()
     .navigationTitle("Removed Songs")
     .alert(
       "Could not restore the song",
@@ -1018,6 +1165,7 @@ struct RenameSourceView: View {
   let source: MusicSource
   @Environment(\.dismiss) private var dismiss
   @State private var name: String
+  @FocusState private var isEditing: Bool
   @State private var errorMessage: String?
 
   init(library: MusicLibrary, source: MusicSource) {
@@ -1030,9 +1178,11 @@ struct RenameSourceView: View {
     NavigationStack {
       Form {
         Section {
-          TextField("Name", text: $name)
+          TextField("Name", text: $name).focused($isEditing)
+            .submitLabel(.done).onSubmit(save)
         } footer: {
           Text("Only the name in Foldertone changes. The folder or file keeps its name in Files.")
+            .foregroundStyle(Palette.secondaryText)
         }
       }
       .navigationTitle("Rename Source")
@@ -1040,16 +1190,12 @@ struct RenameSourceView: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
-          Button("Save") {
-            do {
-              try library.renameSource(id: source.id, name: name)
-              dismiss()
-            } catch { errorMessage = error.localizedDescription }
-          }
-          .disabled(
-            name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || library.isRefreshing)
+          Button("Save", action: save)
+            .disabled(
+              name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || library.isRefreshing)
         }
       }
+      .onAppear { isEditing = true }
       .alert(
         "Could not rename source",
         isPresented: Binding(
@@ -1060,5 +1206,12 @@ struct RenameSourceView: View {
         Text(errorMessage ?? "")
       }
     }.tint(Palette.accent)
+  }
+
+  private func save() {
+    do {
+      try library.renameSource(id: source.id, name: name)
+      dismiss()
+    } catch { errorMessage = error.localizedDescription }
   }
 }

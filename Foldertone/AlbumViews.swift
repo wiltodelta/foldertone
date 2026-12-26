@@ -80,7 +80,7 @@ struct SongButton: View {
     }
   }
 
-  /// Hides a song from the selected playlist, or from every source in All music.
+  /// Hides a song from the selected playlist, or from every source in All Music.
   private func remove() {
     do { try library.remove(track, fromPlaylist: playlistID) } catch {
       library.errorMessage = error.localizedDescription
@@ -129,6 +129,8 @@ struct AlbumLink: View {
 /// Albums side by side above the songs, reaching both edges of the screen.
 struct AlbumShelf: View {
   @ScaledMetric(relativeTo: .subheadline) private var width = 136
+  @Environment(\.pageMargin) private var pageMargin
+  @State private var shelfWidth: CGFloat = 0
   let albums: [Album]
   let open: (LibraryRoute) -> Void
 
@@ -139,7 +141,15 @@ struct AlbumShelf: View {
       }
       .scrollTargetLayout()
     }
-    .contentMargins(.horizontal, 24, for: .scrollContent)
+    // Starts the first cover where `libraryRow` starts the rows.
+    .contentMargins(
+      .horizontal, max(pageMargin, (shelfWidth - pageWidth) / 2), for: .scrollContent
+    )
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: {
+      shelfWidth = $0
+    }
     .scrollTargetBehavior(.viewAligned)
     .scrollIndicators(.hidden)
   }
@@ -170,8 +180,8 @@ private struct AlbumsView: View {
 
   var body: some View {
     ScrollView {
-      AlbumGrid(albums: library.catalog.albums, open: open).padding(.horizontal, 24).padding(
-        .top, 8)
+      AlbumGrid(albums: library.catalog.albums, open: open).pageMargins()
+        .padding(.top, 8)
     }
     .contentMargins(.bottom, 28, for: .scrollContent)
     .background(Palette.background)
@@ -189,7 +199,7 @@ struct PlayAllButton: View {
       player.playAll(tracks, context: context)
     } label: {
       // Inside a List a label defaults to its title alone; keep the play glyph.
-      Label("Play all", systemImage: "play.fill").labelStyle(.titleAndIcon)
+      Label("Play All", systemImage: "play.fill").labelStyle(.titleAndIcon)
         .frame(maxWidth: .infinity)
     }
     .font(.headline).controlSize(.large).musicGlassButton(prominent: true)
@@ -279,6 +289,8 @@ private struct AlbumView: View {
       PlayAllButton(player: player, tracks: album.tracks)
     }
     .multilineTextAlignment(alignment == .center ? .center : .leading)
+    // Without this the row cuts a long title to one line at large text sizes.
+    .fixedSize(horizontal: false, vertical: true)
   }
 
   private func summary(_ album: Album) -> String {

@@ -75,7 +75,7 @@ struct MusicCatalog {
       for (key, group) in groups {
         let ordered = Self.albumOrder(group.tracks)
         // An untagged artist is still one album, shown with the usual placeholder.
-        let artist = group.artist.map { $0.isEmpty ? String(localized: "Unknown artist") : $0 }
+        let artist = group.artist.map { $0.isEmpty ? String(localized: "Unknown Artist") : $0 }
         let album = Album(
           id: name + "\n" + key, title: ordered[0].album!, artist: artist, tracks: ordered)
         albums.append(album)

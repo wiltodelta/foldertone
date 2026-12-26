@@ -40,7 +40,7 @@ Foldertone.
 
 1. Choose a music folder through the system Files picker.
 2. Its audio files, including every nested subfolder, appear in one flat playlist.
-3. Press **Play all**. The compact player stays at the bottom; tap it for playback position, shuffle, repeat, and the queue. Play all keeps the shuffle mode last chosen in the player.
+3. Press **Play All**. The compact player stays at the bottom; tap it for playback position, shuffle, repeat, and the queue. Play All and tapping a song keep the shuffle mode last chosen in the player.
 
 Tap the playing song to pause it and tap again to resume; touch and hold a song to play it from the beginning or remove it, or swipe it left to remove it. A removed song stays in Files and stays out of the playlist until you restore it under Folders, in that folder's Removed Songs.
 
@@ -53,7 +53,7 @@ The app supports multiple files and folders from On My iPhone, iCloud Drive, and
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="screenshots/player-dark.png">
-    <img src="screenshots/player.png" alt="Now playing in the colors of the cover, with links to the artist and album, timeline, transport, shuffle, repeat and Up next" width="300">
+    <img src="screenshots/player.png" alt="Now playing in the colors of the cover, with links to the artist and album, timeline, transport, shuffle, repeat and Up Next" width="300">
   </picture>
 </p>
 
@@ -62,7 +62,7 @@ The app supports multiple files and folders from On My iPhone, iCloud Drive, and
 Get Foldertone free from the
 [App Store](https://apps.apple.com/app/apple-store/id6835675011?pt=129506087&ct=foldertone_github&mt=8). It needs an
 iPhone with iOS 17 or later. Tap **+**, choose a folder or songs in Files, and
-press **Play all**.
+press **Play All**.
 
 ## Playback and metadata
 
@@ -72,7 +72,7 @@ Track titles, artists, album artists, albums, track and disc numbers, years, and
 
 The interface is localized into every language iOS offers, from `Foldertone/Localizable.xcstrings`.
 
-Shuffle builds an order containing each track once. Repeat can be off, repeat the playlist, or repeat one track. The player supports seeking, previous/next, an editable playback position through lock screen commands, background audio, and a visible **Up next** queue. Source changes update a playing playlist’s queue as well as its visible tracks.
+Shuffle builds an order containing each track once. Repeat can be off, repeat the playlist, or repeat one track. The player supports seeking, previous/next, an editable playback position through lock screen commands, background audio, and a visible **Up Next** queue. Source changes update a playing playlist’s queue as well as its visible tracks.
 
 ### Missing covers
 
