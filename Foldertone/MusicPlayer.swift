@@ -83,22 +83,22 @@ final class MusicPlayer {
     guard let current, let index = queue.tracks.firstIndex(where: { $0.id == current.id }) else {
       return []
     }
-    return Array(queue.tracks.dropFirst(index + 1))
+    let rest = queue.tracks.dropFirst(index + 1)
+    // Repeating the playlist starts it over, so its beginning is what comes next.
+    return repeatMode == .playlist ? Array(rest + queue.tracks.prefix(index)) : Array(rest)
   }
 
+  /// Plays a chosen track, then the rest in the order mode last chosen in the player.
   func play(_ track: Track, in tracks: [Track], context: PlaybackContext = .selection) {
     self.context = context
-    queue.begin(tracks, starting: track, shuffled: false)
+    queue.begin(tracks, starting: track, shuffled: queue.isShuffled)
     start(track)
   }
 
   /// Plays every track in the order mode last chosen in the player.
   func playAll(_ tracks: [Track], context: PlaybackContext = .selection) {
-    let shuffled = queue.isShuffled
-    guard let first = shuffled ? tracks.randomElement() : tracks.first else { return }
-    self.context = context
-    queue.begin(tracks, starting: first, shuffled: shuffled)
-    start(first)
+    guard let first = queue.isShuffled ? tracks.randomElement() : tracks.first else { return }
+    play(first, in: tracks, context: context)
   }
 
   func toggleShuffle() {
@@ -119,12 +119,13 @@ final class MusicPlayer {
       let item = AVPlayerItem(url: track.url)
       itemObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
         guard item.status == .failed else { return }
-        let message =
-          item.error?.localizedDescription
-          ?? String(localized: "This audio file could not be played.")
+        let reason = item.error.map { String(describing: $0) } ?? "unknown"
         Task { @MainActor in
-          self?.log.error("Audio item failed: \(message, privacy: .public)")
-          self?.errorMessage = message
+          guard let self else { return }
+          self.log.error("Audio item failed: \(reason, privacy: .public)")
+          // Otherwise the player waits for the broken item and the screen says it is loading.
+          self.player.pause()
+          self.errorMessage = String(localized: "This audio file could not be played.")
         }
       }
       player.replaceCurrentItem(with: item)
@@ -197,8 +198,9 @@ final class MusicPlayer {
   }
 
   func seek(to seconds: Double) {
-    player.seek(
-      to: CMTime(seconds: max(0, min(seconds, current?.duration ?? 0)), preferredTimescale: 600))
+    // Shown at once, so a released slider does not jump back until the player reports the time.
+    elapsed = max(0, min(seconds, current?.duration ?? 0))
+    player.seek(to: CMTime(seconds: elapsed, preferredTimescale: 600))
   }
   func next(automatically: Bool = false) {
     guard let current else { return }

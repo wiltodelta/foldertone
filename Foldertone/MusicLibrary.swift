@@ -25,7 +25,7 @@ struct Track: Identifiable, Codable, Equatable, Sendable {
 
   var url: URL { LibraryStorage.directory.appendingPathComponent(filename) }
   /// The artist tag, or a placeholder in the person's current language when the file has none.
-  var displayArtist: String { artist.isEmpty ? String(localized: "Unknown artist") : artist }
+  var displayArtist: String { artist.isEmpty ? String(localized: "Unknown Artist") : artist }
   /// Removal follows the audio, so a renamed, moved or copied file stays removed.
   var removalKey: String { contentHash ?? id }
   func isRemoved(by keys: Set<String>) -> Bool {
@@ -460,7 +460,7 @@ final class MusicLibrary {
     var url: URL?
   }
 
-  /// Tracks visible in All music: indexed tracks minus songs the user removed.
+  /// Tracks visible in All Music: indexed tracks minus songs the user removed.
   private(set) var tracks: [Track] = []
   /// The albums and artists of those tracks.
   private(set) var catalog = MusicCatalog()
@@ -468,6 +468,11 @@ final class MusicLibrary {
   private var removedMemberships: [String: Set<String>] = [:]
   private(set) var isRefreshing = false
   private(set) var status = String(localized: "Your music, in one place.")
+  enum SyncOutcome {
+    case complete, downloading, failed
+  }
+  /// How the last sync ended; the status puts it in words.
+  private(set) var outcome = SyncOutcome.complete
   var errorMessage: String?
   private var sources: [Source] = []
   private var index = LibraryIndex()
@@ -661,7 +666,7 @@ final class MusicLibrary {
   }
 
   private func displayName(_ saved: SavedSource) -> String {
-    saved.customName ?? Self.friendlyName(saved.name ?? String(localized: "Music folder"))
+    saved.customName ?? Self.friendlyName(saved.name ?? String(localized: "Music Folder"))
   }
 
   private static func friendlyName(_ name: String) -> String {
@@ -831,10 +836,13 @@ final class MusicLibrary {
         pendingFileURLs = result.pendingURLs
         if observing { rebuildObservers() }
         if result.failures > 0 {
+          outcome = .failed
           status = String(localized: "Some music is unavailable. Pull to retry.")
         } else if result.pending > 0 {
+          outcome = .downloading
           status = String(localized: "Downloading \(result.pending) files…")
         } else {
+          outcome = .complete
           status = String(localized: "Up to date")
         }
       } catch is CancellationError {
@@ -842,6 +850,7 @@ final class MusicLibrary {
         return
       } catch {
         dirtyPaths.formUnion(forced)
+        outcome = .failed
         status = String(localized: "Sync could not be saved. Pull to retry.")
         log.error("Sync failed: \(error, privacy: .public)")
       }

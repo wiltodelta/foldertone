@@ -4,21 +4,21 @@ Foldertone is for listening to a personal collection of audio files. Its primary
 
 ## Library
 
-The main screen uses a native navigation title, toolbar actions, a checked playlist picker, and system search within the current selection, which finds songs, artists and albums. A single prominent Play all acts on the filtered tracks and keeps the shuffle mode last chosen in the player; shuffle and repeat controls live only in the player. Each folder is a named playlist, with all nested audio flattened into the same list. All music combines the sources without duplicating overlapping selections. The selected playlist is restored across launches, with All music as the fallback after its source is disconnected. Version 1.0 is iPhone-only. The privacy policy is linked from the empty library and the Folders sheet, with support beside it in Folders.
+The main screen uses a native navigation title, toolbar actions, a checked playlist picker, and system search within the current selection, which finds songs, artists and albums. A single prominent Play All acts on the filtered tracks and keeps the shuffle mode last chosen in the player, as does tapping a song; shuffle and repeat controls live only in the player. Each folder is a named playlist, with all nested audio flattened into the same list. All Music combines the sources without duplicating overlapping selections. The selected playlist is restored across launches, with All Music as the fallback after its source is disconnected. A list without songs says why: it is still syncing or downloading, its music is out of reach, its songs were removed, or its folder is empty. Search appears once there are songs to find. Version 1.0 is iPhone-only. The privacy policy is linked from the empty library and the Folders sheet, with support beside it in Folders.
 
-Tapping a song plays it; tapping the song that is playing pauses it, and tapping it again resumes. The playing song's waveform animates while it plays and holds still when paused or with Reduce Motion. Touching and holding a song offers Play from Beginning for the current song, which restarts it without changing the queue, and Remove from Playlist, or Remove from Library in All music. Swiping a song left offers the same Remove action.
+Tapping a song plays it; tapping the song that is playing pauses it, and tapping it again resumes. The playing song's waveform animates while it plays and holds still when paused or with Reduce Motion. Touching and holding a song offers Play from Beginning for the current song, which restarts it without changing the queue, and Remove from Playlist, or Remove from Library in All Music. Swiping a song left offers the same Remove action.
 
-Removing a song never touches its file. Removing it from a folder playlist hides it there and from All music unless another source holds it; removing it from All music hides it from every source that holds it. Removed songs are remembered by their audio content, so syncing, renaming, moving or copying the same file again does not bring them back. Each source in the Folders sheet lists its Removed Songs, where a song can be restored.
+Removing a song never touches its file. Removing it from a folder playlist hides it there and from All Music unless another source holds it; removing it from All Music hides it from every source that holds it. Removed songs are remembered by their audio content, so syncing, renaming, moving or copying the same file again does not bring them back. Each source in the Folders sheet lists its Removed Songs, where a song can be restored.
 
 Choosing one audio file requests immediate playback once the local copy is ready. It does not create a folder playlist. The same behavior handles a file opened through the system document-opening flow.
 
 ## Albums and artists
 
-A shelf of covers above the songs shows the albums of the selected playlist once there are two. In All music its heading opens a grid of every album. An album's page shows its cover, artist, year and length, with the songs by disc and track number; an artist's page shows their albums by year and the songs that have no album. Both open from the shelf, search, a song's menu, and the artist and album names in the player. The library stays the only root screen, and the mini-player stays on every page.
+A shelf of covers above the songs shows the albums of the selected playlist once there are two. In All Music its heading opens a grid of every album. An album's page shows its cover, artist, year and length, with the songs by disc and track number; an artist's page shows their albums by year and the songs that have no album. Both open from the shelf, search, a song's menu, and the artist and album names in the player. The library stays the only root screen, and the mini-player stays on every page.
 
 Everything comes from the files' own tags. Songs with one album name and album artist are one album. Without an album artist, songs that share a folder are one album, shown as Various Artists when their artists differ, and folders by a single artist join, as two discs do. Guests after "feat." do not make another artist. A song without an artist has no artist page.
 
-A folder playlist follows its folders. A folder that holds one album plays in album order, or by file name when the songs have no numbers; any other folder, like All music, keeps its songs by title.
+A folder playlist follows its folders. A folder that holds one album plays in album order, or by file name when the songs have no numbers; any other folder, like All Music, keeps its songs by title.
 
 ## Languages
 
@@ -26,7 +26,7 @@ The interface follows the device language and covers every language iOS 26 offer
 
 ## Appearance
 
-Controls use native Liquid Glass on iOS 26 and later: the native toolbar and search, playlist selector, Play all, mini-player, and expanded playback controls. Earlier supported iOS versions use standard button styles and system materials. Shared track rows use semantic text colors and hide decorative artwork at accessibility text sizes in both the library and queue. Nearby glass buttons share a glass effect container; buttons inside the mini-player use its single glass surface rather than stacking glass layers. Each mini-player button has a full 44-point touch target, and the whole bar takes touches, so a near miss never starts the track row scrolled behind it. The expanded player's control panel has an opaque backing to keep scrolling metadata from overlapping the controls. Its icon-only controls cap symbol scaling at the largest standard Dynamic Type size while retaining their accessibility labels. Active shuffle and repeat modes have a visible mark in addition to color.
+Controls use native Liquid Glass on iOS 26 and later: the native toolbar and search, playlist selector, Play All, mini-player, and expanded playback controls. Earlier supported iOS versions use standard button styles and system materials. Shared track rows use semantic text colors and hide decorative artwork at accessibility text sizes in both the library and queue. Nearby glass buttons share a glass effect container; buttons inside the mini-player use its single glass surface rather than stacking glass layers. Each mini-player button has a full 44-point touch target, and the whole bar takes touches, so a near miss never starts the track row scrolled behind it. The expanded player's control panel has an opaque backing to keep scrolling metadata from overlapping the controls. Its icon-only controls cap symbol scaling at the largest standard Dynamic Type size while retaining their accessibility labels. Active shuffle and repeat modes have a visible mark in addition to color.
 
 ### Covers
 
@@ -34,11 +34,11 @@ The player and the album page take the color that covers most of the cover and f
 
 ## Player
 
-A compact player exposes the current track, play/pause, and next. The expanded player shows the cover, title, artist, album with its year, playback position, previous/next, shuffle, repeat, and Up next. Playback continues through screen locking and backgrounding, subject to the device audio session.
+A compact player exposes the current track, play/pause, and next. The expanded player shows the cover, title, artist, album with its year, playback position, previous/next, shuffle, repeat, and Up Next. Playback continues through screen locking and backgrounding, subject to the device audio session.
 
-In short landscape windows, the expanded player uses artwork beside scrollable metadata and a compact horizontal control strip. At accessibility text sizes, decorative landscape artwork is omitted to give the metadata more room. Closing the player uses the leading cancellation action.
+In short landscape windows, the expanded player uses artwork beside scrollable metadata and a compact horizontal control strip. At accessibility text sizes, decorative landscape artwork is omitted to give the metadata more room. Closing the player uses the leading cancellation action. The mini-player leaves out its artwork at accessibility text sizes and stops growing at the second of them, so the list stays visible. Playback buttons and the timeline keep their left-to-right order in right-to-left languages, as their glyphs do.
 
-Shuffle defines an order rather than choosing a random track independently at every transition. That allows a complete pass without unintended repeats and makes previous and next predictable. Repeat is a separate choice: off, playlist, or current track.
+Shuffle defines an order rather than choosing a random track independently at every transition. That allows a complete pass without unintended repeats and makes previous and next predictable. Repeat is a separate choice: off, playlist, or current track. While the playlist repeats, Up Next continues with its beginning.
 
 ## Source of truth
 

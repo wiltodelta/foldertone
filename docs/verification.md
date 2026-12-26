@@ -45,6 +45,16 @@ CI on macOS 26 then failed the `formats` scenario: that system decodes the perce
 
 The Duo's inner display, VoiceOver and a physical iPhone were not checked.
 
+## Third UI audit
+
+On 2026-12-24 the app's screens were captured before and after the fixes on iPhone 17 and iPhone SE simulators running iOS 27.2 with synthetic music: light and dark, Increase Contrast, landscape, Arabic, the largest accessibility text size, and empty, syncing, unreadable and unplayable sources, plus lists emptied by removing songs. The iPhone Duo cover screen was captured in light appearance.
+
+It found and fixed an empty or syncing All Music that read "No Results", Up Next that claimed to be finished while the playlist repeats, a tapped song that turned shuffle off, tracks of an hour or more timed in minutes, an unplayable song shown as loading for good, whose alert closed the player, rows off the page title, by 8 points or by 4 on phones at least 414 points wide, a landscape mini-player wider than the rows, player mode buttons of three sizes, previous and next in mirrored places in right-to-left languages, a mini-player that covered half of an iPhone SE at the largest text size, and a purple Disconnect swipe. Folders now says why its sources are disabled during a sync. At the largest text size it also fixed an album title cut to one line, a Restore button broken in the middle of its word, and the empty library's button cutting into its glyph. Notes under lists measured 3.29:1 in the system secondary color and now measure 8.85:1. An emptied Removed Songs list no longer turns white. Buttons, titles and menu items now share title-style capitalization.
+
+`performAccessibilityAudit` with every check ran on each screen in light appearance on iPhone 17 and reported missing descriptions and small hit regions only in the system keyboard and search field; its other contrast reports with a named element measured at least 5.9:1 in the captures that were sampled. The string catalog holds exactly the keys that `xcodebuild -exportLocalizations` extracts, translated into every language.
+
+Xcode 27.3 does not offer the iOS 17 or 18 simulator runtimes, so the fallbacks for iOS 17 to 25 were rendered on iOS 27.2 by switching the iOS 26 branches off in a copy of the project. That shows the app's own materials and buttons, not the older system bars around them. VoiceOver speech and gestures, the Duo's inner display and a physical iPhone were not checked in this pass.
+
 ## Release 1.8.0
 
 Build 1, archived by `scripts/release.sh` from commit `6541292` (tag `v1.8.0`) after CI passed on it, was uploaded and submitted for App Review on 2026-12-16. Version 1.7.0 was withdrawn from review the same day before Apple reviewed it, so 1.8.0 also brings the changes of 1.6.0 and 1.7.0 to the App Store, and its version record was renamed. Reading them back, all 47 version pages matched `metadata/`. The same day it was withdrawn and submitted again with the same build to replace the five App Store screenshots, which still showed the interface before 1.6.0, with the six in `screenshots/`. The physical checks in `release.md` were not run for this build.
