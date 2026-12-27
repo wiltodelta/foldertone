@@ -10,6 +10,7 @@ final class MusicPlayer {
   private(set) var isPlaying = false
   private(set) var isLoading = false
   private(set) var elapsed: Double = 0
+  private(set) var completedTracksCount = 0
   var errorMessage: String?
   @ObservationIgnored private let player = AVPlayer()
   private(set) var queue = PlaybackQueue()
@@ -44,6 +45,8 @@ final class MusicPlayer {
       guard let item = note.object as? AVPlayerItem else { return }
       Task { @MainActor in
         guard let self, item === self.player.currentItem else { return }
+        ReviewPrompt.recordCompletedTrack()
+        self.completedTracksCount += 1
         self.next(automatically: true)
       }
     }

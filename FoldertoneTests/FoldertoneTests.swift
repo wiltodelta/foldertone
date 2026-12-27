@@ -40,6 +40,9 @@ import ImageIO
     @MainActor func testRemovedSongsStayRemovedUntilRestored() async throws {
       try await SyncScenarios.removedSongs()
     }
+    func testReviewPromptRespectsThresholdVersionCooldownAndIsolation() throws {
+      try SyncScenarios.reviewPromptGating()
+    }
     @MainActor func testSourceManagementPreservesOriginalsAndSharedTracks() async throws {
       try await SyncScenarios.sourceManagement()
     }
@@ -1219,6 +1222,44 @@ enum SyncScenarios {
       Set(queue.tracks.map(\.id)) == Set(replacement.map(\.id))
         && queue.tracks.count == replacement.count,
       "A synchronized queue must adopt additions and deletions without duplicates")
+  }
+
+  static func reviewPromptGating() throws {
+    let suite = "com.wiltodelta.foldertone.tests.review.\(UUID().uuidString)"
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+
+    var now = Date(timeIntervalSince1970: 1_700_000_000)
+    for _ in 0..<(ReviewPrompt.threshold - 1) {
+      ReviewPrompt.recordCompletedTrack(defaults: defaults)
+      try check(
+        !ReviewPrompt.consumePromptIfEligible(
+          defaults: defaults, version: "1.8.3", now: now, isolated: false),
+        "Review prompt must wait until the threshold is reached")
+    }
+    ReviewPrompt.recordCompletedTrack(defaults: defaults)
+    try check(
+      !ReviewPrompt.consumePromptIfEligible(
+        defaults: defaults, version: "1.8.3", now: now, isolated: true),
+      "Isolated UI test launches must never request a review")
+    try check(
+      ReviewPrompt.consumePromptIfEligible(
+        defaults: defaults, version: "1.8.3", now: now, isolated: false),
+      "Review prompt must fire once the threshold is met")
+    try check(
+      !ReviewPrompt.consumePromptIfEligible(
+        defaults: defaults, version: "1.8.3", now: now, isolated: false),
+      "Same version must not prompt twice")
+    now = now.addingTimeInterval(30 * 24 * 60 * 60)
+    try check(
+      !ReviewPrompt.consumePromptIfEligible(
+        defaults: defaults, version: "1.8.4", now: now, isolated: false),
+      "New version inside the cooldown window must not prompt")
+    now = now.addingTimeInterval(61 * 24 * 60 * 60)
+    try check(
+      ReviewPrompt.consumePromptIfEligible(
+        defaults: defaults, version: "1.8.4", now: now, isolated: false),
+      "New version after the cooldown window must prompt")
   }
 
   private static func track(_ title: String, in index: LibraryIndex) throws -> Track {

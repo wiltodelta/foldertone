@@ -30,6 +30,7 @@ import Foundation
         ("cover-matching", { try await SyncScenarios.coverMatching() }),
         ("covers", { try await SyncScenarios.missingCovers() }),
         ("incomplete", { try await SyncScenarios.incompleteEnumeration() }),
+        ("review", { try SyncScenarios.reviewPromptGating() }),
       ]
       let selected = CommandLine.arguments.dropFirst(2).first ?? "all"
       guard selected == "all" || cases.contains(where: { $0.0 == selected }) else {

@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 @main
@@ -12,6 +13,7 @@ struct FoldertoneApp: App {
   var body: some Scene {
     WindowGroup {
       LibraryView(library: library, player: player)
+        .modifier(ReviewPromptTrigger(player: player, scenePhase: scenePhase))
         .defaultAppStorage(LibraryStorage.defaults)
         .task {
           #if DEBUG
@@ -52,6 +54,29 @@ struct FoldertoneApp: App {
             [player.current?.filename, player.current?.artworkFilename].compactMap { $0 })
           Task { await library.cleanupCache(keeping: protected) }
         }
+    }
+  }
+}
+
+private struct ReviewPromptTrigger: ViewModifier {
+  let player: MusicPlayer
+  let scenePhase: ScenePhase
+  @Environment(\.requestReview) private var requestReview
+
+  func body(content: Content) -> some View {
+    content
+      .onChange(of: player.completedTracksCount) {
+        promptIfForeground()
+      }
+      .onChange(of: scenePhase) {
+        promptIfForeground()
+      }
+  }
+
+  private func promptIfForeground() {
+    guard scenePhase == .active else { return }
+    if ReviewPrompt.consumePromptIfEligible() {
+      requestReview()
     }
   }
 }
