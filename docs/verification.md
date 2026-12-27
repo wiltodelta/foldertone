@@ -55,6 +55,10 @@ It found and fixed an empty or syncing All Music that read "No Results", Up Next
 
 Xcode 27.3 does not offer the iOS 17 or 18 simulator runtimes, so the fallbacks for iOS 17 to 25 were rendered on iOS 27.2 by switching the iOS 26 branches off in a copy of the project. That shows the app's own materials and buttons, not the older system bars around them. VoiceOver speech and gestures, the Duo's inner display and a physical iPhone were not checked in this pass.
 
+## Release 1.8.2
+
+Build 1, archived by `scripts/release.sh` from commit `5b81f85` (tag `v1.8.2`) after CI passed on it, was uploaded and submitted for App Review on 2026-12-26. Version 1.8.0 was withdrawn from review the same day before Apple reviewed it, and 1.8.1 was tagged but never uploaded, so 1.8.2 also brings the changes of 1.6.0 to 1.8.1 to the App Store, and the 1.8.0 version record was renamed. Reading them back, all 47 version pages matched `metadata/`. The six 6.1-inch App Store screenshots were replaced with the five 6.9-inch ones that `release.md` lists. The physical checks in `release.md` were not run for this build.
+
 ## Release 1.8.0
 
 Build 1, archived by `scripts/release.sh` from commit `6541292` (tag `v1.8.0`) after CI passed on it, was uploaded and submitted for App Review on 2026-12-16. Version 1.7.0 was withdrawn from review the same day before Apple reviewed it, so 1.8.0 also brings the changes of 1.6.0 and 1.7.0 to the App Store, and its version record was renamed. Reading them back, all 47 version pages matched `metadata/`. The same day it was withdrawn and submitted again with the same build to replace the five App Store screenshots, which still showed the interface before 1.6.0, with the six in `screenshots/`. The physical checks in `release.md` were not run for this build.
