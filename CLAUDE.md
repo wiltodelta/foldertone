@@ -9,6 +9,7 @@ Act as a principal iOS engineer building Foldertone, a music player for files an
 - Follow `~/Documents/GitHub/claude-config/docs/ios-apps.md` for the shared native iOS appearance and accessibility conventions.
 - Release with `scripts/release.sh` through the App Store Connect API key; the key's `.p8` stays in `~/.appstoreconnect/private_keys/` and its IDs in the ignored `.env`, never in the public repository.
 - Never publish a GitHub release by hand: the scheduled `publish-release.yml` workflow publishes it from the tag once the App Store sells that version, and the website deploys its screenshots and README section by itself on its next scheduled refresh.
+- zsh starts background jobs at nice 5, which starves the archive on a busy Mac: run `setopt nobgnice` before `scripts/release.sh &`.
 - Follow `docs/release.md` for App Store releases; keep `Foldertone/PrivacyInfo.xcprivacy` and `docs/privacy.md` true to the code.
 - The App Store page of every locale lives in `metadata/`; each release translates its What's New into `metadata/whats-new.json` for that version, or `scripts/asc.py` refuses it.
 - Every user-visible string ships translated into each language in `knownRegions`, in `Foldertone/Localizable.xcstrings`; text built outside SwiftUI views uses `String(localized:)`. Compare the catalog with the keys `xcodebuild -exportLocalizations` extracts.
