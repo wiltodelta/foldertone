@@ -14,7 +14,7 @@ Act as a principal iOS engineer building Foldertone, a music player for files an
 - The App Store page of every locale lives in `metadata/`; each release translates its What's New into `metadata/whats-new.json` for that version, or `scripts/asc.py` refuses it.
 - Every user-visible string ships translated into each language in `knownRegions`, in `Foldertone/Localizable.xcstrings`; text built outside SwiftUI views uses `String(localized:)`. Compare the catalog with the keys `xcodebuild -exportLocalizations` extracts.
 - A new source file needs a file reference, build file, group entry and sources-phase entry in `Foldertone.xcodeproj/project.pbxproj`, and a line in `scripts/check-engine.sh` when the shared scenarios compile it.
-- There is no `maintain.sh`; the pre-commit gate is `xcrun swift-format lint --strict`, as CI runs it, `scripts/check-engine.sh` and the XCTest suite.
+- The pre-commit gate is `./maintain.sh` (`xcrun swift-format lint --strict`, `scripts/check-engine.sh`, release-script tests, and `FoldertoneTests`); use `./maintain.sh --release` (or `GATE_RELEASE=1`) to add the generic iOS Release build.
 - Use the checks in `docs/development.md`; `scripts/check-engine.sh` runs shared scenarios in an isolated temporary home. Sample playback hooks are Debug-only; codec fixtures are synthetic.
 - UI tests launch the app only through their `launch` helper, which adds `--isolated-storage`, so a run on the owner's iPhone never touches the real library.
 - UI tests find navigation-bar buttons by identifier (the system Back button is `BackButton`), never inside `navigationBars`: iPhone Duo moves bar items out of the navigation bar.
