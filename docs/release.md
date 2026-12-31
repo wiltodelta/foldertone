@@ -5,7 +5,7 @@ The procedure for shipping Foldertone. Current verification evidence lives in [v
 ## Before each release
 
 1. Confirm `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `Foldertone.xcodeproj/project.pbxproj`. Every upload needs a new build number.
-2. Run `scripts/check-engine.sh` and the XCTest suite from `README.md`.
+2. Run `scripts/check-engine.sh` and the XCTest suite from [development.md](development.md).
 3. Archive Release locally and inspect the result:
 
    ```sh
@@ -25,6 +25,7 @@ These depend on real hardware and accounts, so simulator results do not count.
 - Connect a folder from iCloud Drive, On My iPhone, and each other provider being advertised. Force quit, relaunch, and confirm access survives.
 - Choose an iCloud folder whose files are not downloaded. Confirm they download and appear.
 - Add, rename, move into a subfolder, and delete a file from the Files app. Confirm the playlist follows.
+- Take a call during playback. Confirm the music resumes after it, and stays paused if it was paused before.
 - Lock the phone during playback. Confirm background audio, lock screen play, pause, previous, next, and seeking.
 - Test headphones or CarPlay controls where available.
 - Check VoiceOver and Reduce Transparency on the main flow.
@@ -35,7 +36,7 @@ An Account Holder or Admin completes these once:
 
 - Register the explicit bundle ID `com.wiltodelta.foldertone` and create the app record; [verification.md](verification.md) records why the earlier `app.foldertone` record was retired.
 - Sign with Xcode-managed distribution: an export with `-allowProvisioningUpdates` uses a cloud-managed Apple Distribution certificate, so no local distribution identity is needed.
-- Complete agreements and EU trader status. Foldertone 1.0 is a free, iPhone-only app.
+- Complete agreements and EU trader status. Foldertone is a free, iPhone-only app.
 - China mainland stays unavailable until the Security Assessment and the AI-generated content declaration in App Compliance are filed; without them App Store Connect refuses to submit a version available there.
 - Answer Content Rights, the age rating questionnaire, and App Privacy data collection yourself: they are legal declarations of the account holder, so an agent fills the rest of the listing but not these. An agent pressed Submit for Review for 1.1.0 at the account holder's explicit request; for 1.0.0 the account holder pressed it.
 - Keep the policy from `docs/privacy.md` live at `https://wiltodelta.com/projects/foldertone/privacy/` and the support page at `https://wiltodelta.com/projects/foldertone/support/`. Both are served by the `wiltodelta-app` site and linked from the app's empty library and Folders sheet, as Guideline 5.1.1 requires.
@@ -44,7 +45,7 @@ An Account Holder or Admin completes these once:
 
 Each release syncs `promotionalText` from every locale to App Store Connect. Each translation is required and can contain up to 170 characters. Update the locale file first to keep a change made in App Store Connect.
 
-The App Store page lives in `metadata/`: `metadata/locales/<locale>.json` holds the name, subtitle, description, keywords and promotional text of each App Store Connect locale, with `en-US.json` as the source the translations follow, and `metadata/whats-new.json` holds the release notes of every locale but en-US, whose notes come from the tag. `scripts/asc.py` writes all of them at release; there is no other copy of the page text. The app's Kazakh, Lithuanian and Hong Kong Chinese have no App Store locale of their own (Hong Kong reads `zh-Hant`), and the English storefronts other than the U.S. show `en-US`. The locale codes of the eleven languages App Store Connect added on 2026-03-31 (`bn-BD`, `gu-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `or-IN`, `pa-IN`, `sl-SI`, `ta-IN`, `te-IN`, `ur-PK`) come from fastlane's list; App Store Connect accepted all of them with 1.4.1.
+The App Store page lives in `metadata/`: `metadata/locales/<locale>.json` holds the name, subtitle, description, keywords and promotional text of each App Store Connect locale, with `en-US.json` as the source the translations follow, `metadata/screenshots/en-US/` holds the screenshots, and `metadata/whats-new.json` holds the release notes of every locale but en-US, whose notes come from the tag. `scripts/asc.py` writes all of them at release; there is no other copy of the page text. The app's Kazakh, Lithuanian and Hong Kong Chinese have no App Store locale of their own (Hong Kong reads `zh-Hant`), and the English storefronts other than the U.S. show `en-US`. The locale codes of the eleven languages App Store Connect added on 2026-03-31 (`bn-BD`, `gu-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `or-IN`, `pa-IN`, `sl-SI`, `ta-IN`, `te-IN`, `ur-PK`) come from fastlane's list; App Store Connect accepted all of them with 1.4.1.
 
 - **Category:** Music; secondary Productivity
 - **Support, marketing and privacy URLs:** the constants at the top of `scripts/asc.py`, the same in every locale.
@@ -67,9 +68,9 @@ Attach or link a small sample set generated from `FoldertoneTests/Fixtures`, bec
 
 ## Screenshots
 
-Run `scripts/capture-screenshots.sh` without arguments for the synthetic Road Trip playlist. Inspect the playlist, covers, newly added song, player and format samples in that order. Replace the player shot with a verified Lock Screen capture from an iPhone before describing Lock Screen controls in the screenshots. Verify the screenshot dimensions against the destination slot in App Store Connect.
+Run `scripts/capture-screenshots.sh` without arguments for the synthetic Road Trip playlist, then `scripts/draw-store-images.py --fonts FONTS`, which puts five captures into captioned frames in `metadata/screenshots/en-US/` and draws the GitHub social preview, `assets/social-preview.png`. Upload the frames in the order of their numbers: search results show the first three. Upload the social preview by hand in the repository's settings on GitHub, which has no API for it. Do not describe Lock Screen controls in a caption without a real Lock Screen capture from an iPhone. Verify the dimensions against the destination slot in App Store Connect.
 
-Only `en-US` has screenshots; every other locale shows them. When the pictured UI changed, replace them in App Store Connect before `--submit`: `scripts/release.sh` does not upload them, they cannot change while a version waits for review, and they must have no alpha channel. The captures are 1320 by 2868 pixels and go in the 6.9-inch slot (`APP_IPHONE_67` in the API); smaller iPhones show them scaled. The project targets iPhone only, so no iPad set is needed.
+Only `en-US` has screenshots; every other locale shows them. When the pictured UI changed, replace them in App Store Connect before `--submit`: `scripts/release.sh` does not upload them, they cannot change while a version waits for review, and they must have no alpha channel. The frames are 1320 by 2868 pixels and go in the 6.9-inch slot (`APP_IPHONE_67` in the API); smaller iPhones show them scaled. The project targets iPhone only, so no iPad set is needed.
 
 ## Personal website
 
@@ -79,8 +80,8 @@ Only `en-US` has screenshots; every other locale shows them. When the pictured U
 
 `scripts/release.sh` runs the release through the App Store Connect API, so no Xcode or browser sign-in is needed:
 
-1. Bump `MARKETING_VERSION` or `CURRENT_PROJECT_VERSION`, commit, and push. Wait for CI to pass on that commit.
-2. Tag it: `git tag -a vX.Y.Z` with "Foldertone X.Y.Z" as the subject and the What's New text as the body, then push the tag. Translate that text into every locale of `metadata/whats-new.json` and set its `version` to X.Y.Z in the commit being tagged; the release refuses notes written for another version.
+1. Bump `MARKETING_VERSION` or `CURRENT_PROJECT_VERSION`, translate the What's New text into every locale of `metadata/whats-new.json` and set its `version` to X.Y.Z; the release refuses notes written for another version. Commit and push. Wait for CI to pass on that commit.
+2. Tag it: `git tag -a vX.Y.Z` with "Foldertone X.Y.Z" as the subject and the What's New text as the body, then push the tag.
 3. Run `scripts/release.sh --dry-run`. It refuses a dirty tree, a tag that is not on HEAD or not annotated, and a commit without passing CI; it first reads App Store Connect and logs every write it would make, then archives and checks the archive.
 4. Run `scripts/release.sh`, which repeats that read-only check before building, to upload, create or reuse the App Store version (App Store Connect keeps one unreleased version, so a version pulled from review or rejected is renamed to the new number), write the page of every locale in `metadata/` with What's New from the tag and `metadata/whats-new.json` (App Store Connect has none for an app's first version, so it is skipped there), write the name and subtitle of every locale into the new version's app information, wait for processing, attach the build and prepare the review submission. Add `--submit` to send it.
 

@@ -67,7 +67,10 @@ APP="$WORK/Foldertone.xcarchive/Products/Applications/Foldertone.app"
 # Every launch argument in the sources is Debug-only.
 DEBUG_FLAGS="$(grep -ohE '"--[a-z-]+"' Foldertone/*.swift | tr -d '"' | sort -u | paste -sd '|' -)"
 [[ -n "$DEBUG_FLAGS" ]] || { echo "Found no Debug launch arguments to check for" >&2; exit 1; }
-if strings "$APP/Foldertone" | grep -Eq -- "$DEBUG_FLAGS"; then
+# Through a file: grep -q quits at the first match, and pipefail would report the
+# strings it cut off as "nothing found".
+strings "$APP/Foldertone" > "$WORK/strings.txt"
+if grep -Eq -- "$DEBUG_FLAGS" "$WORK/strings.txt"; then
   echo "Release binary contains a Debug launch argument" >&2; exit 1
 fi
 

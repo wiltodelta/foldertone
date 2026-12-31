@@ -3,6 +3,7 @@ import Foundation
 import ImageIO
 
 #if !SYNC_STANDALONE
+  import AVFoundation
   import XCTest
   @testable import Foldertone
 
@@ -114,6 +115,42 @@ import ImageIO
       XCTAssertEqual(player.elapsed, 7, "The slider must stay where it was released")
     }
 
+    @MainActor func testInterruptedPlaybackResumesUnlessPaused() async throws {
+      let sample = try SampleLibrary.create()
+      let tracks = try await FolderImporter().synchronize(
+        [SyncSource(id: "interruption", url: sample)], previous: LibraryIndex()
+      ).index.tracks
+      let player = MusicPlayer()
+      player.play(try XCTUnwrap(tracks.first), in: tracks)
+      try await SyncScenarios.eventually { player.isPlaying }
+      player.pause()
+      try await SyncScenarios.eventually { !player.isPlaying }
+
+      func interrupt() {
+        NotificationCenter.default.post(
+          name: AVPlayer.rateDidChangeNotification, object: nil,
+          userInfo: [
+            AVPlayer.rateDidChangeReasonKey: AVPlayer.RateDidChangeReason.audioSessionInterrupted
+          ])
+      }
+      func endInterruption() {
+        NotificationCenter.default.post(
+          name: AVAudioSession.interruptionNotification, object: nil,
+          userInfo: [
+            AVAudioSessionInterruptionTypeKey: AVAudioSession.InterruptionType.ended.rawValue,
+            AVAudioSessionInterruptionOptionKey: AVAudioSession.InterruptionOptions.shouldResume
+              .rawValue,
+          ])
+      }
+      endInterruption()
+      try await Task.sleep(for: .milliseconds(500))
+      XCTAssertFalse(player.isPlaying, "Music the person paused must stay paused")
+      interrupt()
+      endInterruption()
+      try await SyncScenarios.eventually { player.isPlaying }
+      player.pause()
+    }
+
     func testClockTextCountsHours() {
       XCTAssertEqual(189.0.clockText, "3:09")
       XCTAssertEqual(4530.0.clockText, "1:15:30")
@@ -218,6 +255,16 @@ enum SyncScenarios {
     try check(state.tracks.count == 1, "Deleting a subfolder must remove all its tracks")
     let saved = try LibraryIndex.load()
     try check(saved == state, "Persisted snapshot must match the live catalog")
+    let midi = f.b.appendingPathComponent("Song.mid")
+    try Data("MThd".utf8).write(to: midi)
+    let mixed = try await importer.synchronize(
+      [SyncSource(id: "mixed", url: f.b)], previous: LibraryIndex())
+    try check(
+      mixed.failures == 0 && mixed.index.tracks.map(\.title) == ["Three"],
+      "Audio iOS cannot decode must not mark its folder as unavailable")
+    let chosen = try await importer.synchronize(
+      [SyncSource(id: "midi", url: midi)], previous: LibraryIndex())
+    try check(chosen.failures == 1, "Choosing such a file itself must report the failure")
   }
 
   static func unavailableSource() async throws {
@@ -442,7 +489,11 @@ enum SyncScenarios {
         && relaunched.removedTracks(in: music).count == 1,
       "Removed songs must survive relaunch")
     let threeTrack = library.tracks.first { $0.title == "Three" }!
+    let shown = (tracks: library.tracks, playlists: library.playlists)
     try library.remove(threeTrack, fromPlaylist: other)
+    try check(
+      library.tracks == shown.tracks && library.playlists != shown.playlists,
+      "Only the playlists tell the player's queue that a shared song left one of them")
     try check(
       library.playlists.first { $0.id == other }?.trackIDs.isEmpty == true
         && library.tracks.contains { $0.id == threeTrack.id },
@@ -451,6 +502,19 @@ enum SyncScenarios {
     try check(
       !library.tracks.contains { $0.id == threeTrack.id },
       "Removing from All Music must remove the song from every source that holds it")
+    try library.addSources([three])
+    try check(
+      library.tracks.contains { $0.id == threeTrack.id }
+        && library.playlists.first { $0.id == other }?.trackIDs.isEmpty == true,
+      "Choosing a removed song's file must bring it back, but not into the folder's playlist")
+    try library.addSources([f.b])
+    try check(
+      library.playlists.first { $0.id == other }?.trackIDs.isEmpty == true,
+      "Choosing a folder again must keep its removed songs")
+    await library.refresh()
+    try check(
+      library.status == nil && library.outcome == .complete && !library.isRefreshing,
+      "A finished sync must leave nothing to say")
     await library.cleanupCache(keeping: [])
     let copy = library.removedTracks(in: music)[0]
     try check(
@@ -813,13 +877,13 @@ enum SyncScenarios {
     if let operationError { throw operationError }
   }
 
-  @MainActor private static func eventually(_ condition: () -> Bool) async throws {
+  @MainActor static func eventually(_ condition: () -> Bool) async throws {
     let clock = ContinuousClock()
     // Presenter delivery on a slow CI simulator took longer than 20 seconds (run 49702239956).
     let deadline = clock.now.advanced(by: .seconds(60))
     while !condition() {
       if clock.now >= deadline {
-        throw Failure(description: "A file change did not refresh the library")
+        throw Failure(description: "The expected state did not arrive in time")
       }
       try await Task.sleep(for: .milliseconds(20))
     }
@@ -1231,13 +1295,13 @@ enum SyncScenarios {
 
     var now = Date(timeIntervalSince1970: 1_700_000_000)
     for _ in 0..<(ReviewPrompt.threshold - 1) {
-      ReviewPrompt.recordCompletedTrack(defaults: defaults)
+      ReviewPrompt.recordCompletedTrack(defaults: defaults, version: "1.8.3", now: now)
       try check(
         !ReviewPrompt.consumePromptIfEligible(
           defaults: defaults, version: "1.8.3", now: now, isolated: false),
         "Review prompt must wait until the threshold is reached")
     }
-    ReviewPrompt.recordCompletedTrack(defaults: defaults)
+    ReviewPrompt.recordCompletedTrack(defaults: defaults, version: "1.8.3", now: now)
     try check(
       !ReviewPrompt.consumePromptIfEligible(
         defaults: defaults, version: "1.8.3", now: now, isolated: true),
@@ -1250,12 +1314,22 @@ enum SyncScenarios {
       !ReviewPrompt.consumePromptIfEligible(
         defaults: defaults, version: "1.8.3", now: now, isolated: false),
       "Same version must not prompt twice")
+    for _ in 0..<ReviewPrompt.threshold {
+      ReviewPrompt.recordCompletedTrack(defaults: defaults, version: "1.8.3", now: now)
+    }
     now = now.addingTimeInterval(30 * 24 * 60 * 60)
     try check(
       !ReviewPrompt.consumePromptIfEligible(
         defaults: defaults, version: "1.8.4", now: now, isolated: false),
       "New version inside the cooldown window must not prompt")
     now = now.addingTimeInterval(61 * 24 * 60 * 60)
+    try check(
+      !ReviewPrompt.consumePromptIfEligible(
+        defaults: defaults, version: "1.8.4", now: now, isolated: false),
+      "An update must not open with a prompt earned in an earlier version")
+    for _ in 0..<ReviewPrompt.threshold {
+      ReviewPrompt.recordCompletedTrack(defaults: defaults, version: "1.8.4", now: now)
+    }
     try check(
       ReviewPrompt.consumePromptIfEligible(
         defaults: defaults, version: "1.8.4", now: now, isolated: false),

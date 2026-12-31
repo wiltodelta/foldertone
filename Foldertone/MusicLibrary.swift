@@ -260,18 +260,23 @@ actor FolderImporter {
     urls = urls.filter { UTType(filenameExtension: $0.pathExtension)?.conforms(to: .audio) == true }
       .sorted { $0.path < $1.path }
     let currentPaths = Set(urls.map { LibraryStorage.path($0) })
+    let known = Dictionary(
+      existing.compactMap { track in track.sourcePath.map { ($0, track) } },
+      uniquingKeysWith: { first, _ in first })
+    let legacy = existing.filter { $0.sourcePath == nil }
     var result = ImportResult(tracks: [], pending: 0, failures: 0)
     for url in urls {
       try Task.checkCancellation()
       let path = LibraryStorage.path(url)
-      let pathID = digest(Data(url.standardizedFileURL.absoluteString.utf8))
-      let legacyID = digest(
-        Data((folder.absoluteString + String(url.path.dropFirst(folder.path.count))).utf8))
-      let old =
-        existing.first { $0.sourcePath == path }
-        ?? existing.first {
-          $0.sourcePath == nil && ($0.id == pathID || (isFolder && $0.id == legacyID))
-        }
+      var old = known[path]
+      if old == nil && !legacy.isEmpty {
+        let pathID = digest(Data(url.standardizedFileURL.absoluteString.utf8))
+        let legacyID = digest(
+          Data((folder.absoluteString + String(url.path.dropFirst(folder.path.count))).utf8))
+        old = legacy.first { $0.id == pathID || (isFolder && $0.id == legacyID) }
+      }
+      // A folder may hold audio iOS cannot decode, such as MIDI or WMA; retrying would not help.
+      if isFolder && old == nil && !Self.isDecodable(url) { continue }
       do {
         let values = try url.resourceValues(forKeys: keys)
         guard let isRegularFile = values.isRegularFile else { throw CocoaError(.fileReadUnknown) }
@@ -386,6 +391,8 @@ actor FolderImporter {
             contentHash: hash, album: album, artworkFilename: artworkFilename,
             metadataVersion: LibraryStorage.metadataVersion, albumArtist: albumArtist,
             trackNumber: numbers.track, discNumber: numbers.disc, year: numbers.year))
+      } catch is CancellationError {
+        throw CancellationError()
       } catch {
         if let old, !result.tracks.contains(where: { $0.id == old.id }) {
           result.tracks.append(old)
@@ -396,6 +403,15 @@ actor FolderImporter {
     }
     result.tracks.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
     return result
+  }
+
+  private static let decodableTypes = AVURLAsset.audiovisualTypes().compactMap {
+    UTType($0.rawValue)
+  }
+
+  private static func isDecodable(_ url: URL) -> Bool {
+    guard let type = UTType(filenameExtension: url.pathExtension) else { return false }
+    return decodableTypes.contains { type.conforms(to: $0) }
   }
 
   func removeUnusedCopies(keeping filenames: Set<String>) {
@@ -467,11 +483,12 @@ final class MusicLibrary {
   private var visibleMemberships: [String: [String]] = [:]
   private var removedMemberships: [String: Set<String>] = [:]
   private(set) var isRefreshing = false
-  private(set) var status = String(localized: "Your music, in one place.")
+  /// What needs attention after the last sync; nil when everything is in place.
+  private(set) var status: String?
   enum SyncOutcome {
     case complete, downloading, failed
   }
-  /// How the last sync ended; the status puts it in words.
+  /// How the last sync ended.
   private(set) var outcome = SyncOutcome.complete
   var errorMessage: String?
   private var sources: [Source] = []
@@ -492,6 +509,12 @@ final class MusicLibrary {
   @ObservationIgnored private var coverTask: Task<Void, Never>?
   /// A cover being saved, which cleanup must not take for an unused file.
   @ObservationIgnored private var savingCover: String?
+
+  /// What an empty list says: the running sync, what went wrong, or how to fill the folder.
+  var activity: String {
+    if isRefreshing { return String(localized: "Syncing your music…") }
+    return status ?? String(localized: "Add audio files anywhere in its folder.")
+  }
 
   var sourceSummary: String? {
     guard !sources.isEmpty else { return nil }
@@ -794,16 +817,16 @@ final class MusicLibrary {
       guard let isFolder = try url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory else {
         throw CocoaError(.fileReadUnknown)
       }
+      // Choosing a removed song itself asks for it back; a folder keeps its removed songs.
       let saved = SavedSource(
         id: existing?.saved.id ?? UUID().uuidString, bookmark: bookmark,
         name: Self.sourceName(url), customName: existing?.saved.customName, isFolder: isFolder,
-        removed: existing?.saved.removed)
+        removed: isFolder ? existing?.saved.removed : nil)
       updated.removeAll { $0.saved.id == saved.id }
       updated.append(Source(saved: saved, url: url))
       if urls.count == 1 && saved.isFolder == false { singleFile = url }
     }
-    try persistSources(updated)
-    sources = updated
+    try updateSources { $0 = updated }
     if observing { rebuildObservers() }
     errorMessage = nil
     return singleFile
@@ -821,7 +844,6 @@ final class MusicLibrary {
     repeat {
       refreshRequested = false
       resolveSources()
-      status = String(localized: "Syncing your music…")
       let forced = dirtyPaths
       dirtyPaths.removeAll()
       do {
@@ -843,7 +865,7 @@ final class MusicLibrary {
           status = String(localized: "Downloading \(result.pending) files…")
         } else {
           outcome = .complete
-          status = String(localized: "Up to date")
+          status = nil
         }
       } catch is CancellationError {
         dirtyPaths.formUnion(forced)

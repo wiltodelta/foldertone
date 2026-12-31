@@ -10,6 +10,7 @@ Foldertone stores the following only inside its private app storage:
 - A list of those sources, the names you give them, and the selected playlist.
 - A playback copy of each audio file, its embedded cover art, and its metadata, such as title, artist, and album.
 - Covers found online, and which albums had none.
+- How many songs have played to the end since the app last asked for an App Store rating, with the date and app version of that request. iOS shows the rating prompt, and the app does not learn your answer.
 
 Foldertone reads your original files and never changes or deletes them. Disconnecting a source, or deleting the app, removes its local data and leaves the originals in Files.
 

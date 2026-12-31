@@ -183,8 +183,8 @@ def test_repository_metadata_is_valid():
     notes = json.loads((asc.METADATA / "whats-new.json").read_text())
     pages = asc.load_pages(asc.METADATA, notes["version"], "Notes")
     assert pages["en-US"]["name"] == "Foldertone - Music Player"
-    assert pages["en-US"]["subtitle"] == "Turn folders into playlists"
-    assert len(pages) > 1 and all(page["name"] == "Foldertone" for locale, page in pages.items() if locale != "en-US")
+    assert pages["en-US"]["subtitle"] == "iCloud folder sync, no ads"
+    assert len(pages) > 1 and all(page["name"].startswith("Foldertone - ") for page in pages.values())
 
 
 @pytest.mark.parametrize("has_version", [True, False])

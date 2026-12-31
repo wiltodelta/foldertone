@@ -14,7 +14,7 @@ Act as a principal iOS engineer building Foldertone, a music player for files an
 - Every user-visible string ships translated into each language in `knownRegions`, in `Foldertone/Localizable.xcstrings`; text built outside SwiftUI views uses `String(localized:)`. Compare the catalog with the keys `xcodebuild -exportLocalizations` extracts.
 - A new source file needs a file reference, build file, group entry and sources-phase entry in `Foldertone.xcodeproj/project.pbxproj`, and a line in `scripts/check-engine.sh` when the shared scenarios compile it.
 - There is no `maintain.sh`; the pre-commit gate is `xcrun swift-format lint --strict`, as CI runs it, `scripts/check-engine.sh` and the XCTest suite.
-- Use the checks in `README.md`; `scripts/check-engine.sh` runs shared scenarios in an isolated temporary home. Sample playback hooks are Debug-only; codec fixtures are synthetic.
+- Use the checks in `docs/development.md`; `scripts/check-engine.sh` runs shared scenarios in an isolated temporary home. Sample playback hooks are Debug-only; codec fixtures are synthetic.
 - UI tests launch the app only through their `launch` helper, which adds `--isolated-storage`, so a run on the owner's iPhone never touches the real library.
 - UI tests find navigation-bar buttons by identifier (the system Back button is `BackButton`), never inside `navigationBars`: iPhone Duo moves bar items out of the navigation bar.
 - `scripts/check-ui.sh` boots a fresh simulator every run, and first-boot migration can exceed five minutes, so run even a focused check detached.
@@ -24,6 +24,6 @@ Act as a principal iOS engineer building Foldertone, a music player for files an
 
 ## Personal website
 
-The personal website (`wiltodelta/wiltodelta-app`, page `/projects/foldertone/`, plus the `privacy/` and `support/` pages the app links to) shows a library screenshot in both appearances, taken from `screenshots/library.png` and `library-dark.png`. At every release, regenerate them with `scripts/capture-screenshots.sh` when the pictured UI changed, never rename or remove them without updating that repository in the same change, and follow its `docs/product-updates.md`, "What product repositories owe the site".
+The personal website (`wiltodelta/wiltodelta-app`, page `/projects/foldertone/`, plus the `privacy/` and `support/` pages the app links to) shows a library screenshot in both appearances, taken from `screenshots/library.png` and `library-dark.png`. At every release, regenerate them with `scripts/capture-screenshots.sh` when the pictured UI changed, then the App Store frames with `scripts/draw-store-images.py`, never rename or remove them without updating that repository in the same change, and follow its `docs/product-updates.md`, "What product repositories owe the site".
 
 Website copy highlights only the main use cases and benefits; follow the site's `docs/product-updates.md`, "Visitor copy selection".

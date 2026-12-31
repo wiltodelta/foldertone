@@ -340,10 +340,10 @@ struct LibraryView: View {
   @ViewBuilder
   private var emptyPlaylist: some View {
     if library.isRefreshing || library.outcome == .downloading {
-      ProgressView(library.status).controlSize(.large)
+      ProgressView(library.activity).controlSize(.large)
         .frame(maxWidth: .infinity).padding(.top, 60)
     } else if library.outcome == .failed {
-      ContentUnavailableView(library.status, systemImage: "exclamationmark.triangle")
+      ContentUnavailableView(library.activity, systemImage: "exclamationmark.triangle")
     } else {
       let hasRemoved = library.connections.contains {
         $0.removedCount > 0 && (selectedPlaylist == nil || $0.id == selectedPlaylistID)
@@ -372,7 +372,7 @@ struct LibraryView: View {
           summary == nil
             ? String(
               localized: "Choose a folder to make a playlist,\nor open a song to start listening.")
-            : library.status
+            : library.activity
         )
         .font(.body).foregroundStyle(Palette.secondaryText).multilineTextAlignment(.center)
       }
@@ -440,15 +440,13 @@ struct LibraryView: View {
       }
       if query.isEmpty {
         // Without songs the empty list itself says what is going on.
-        if count > 0 || (!library.isRefreshing && library.outcome == .complete) {
+        if count > 0, let status = library.status {
           HStack(spacing: 8) {
-            if library.isRefreshing {
-              ProgressView().controlSize(.mini)
-            } else if library.outcome == .failed {
+            if library.outcome == .failed {
               Image(systemName: "exclamationmark.triangle.fill").font(.caption)
                 .foregroundStyle(.orange).accessibilityHidden(true)
             }
-            Text(library.status).font(.caption).foregroundStyle(Palette.secondaryText)
+            Text(status).font(.caption).foregroundStyle(Palette.secondaryText)
           }
         }
         playAllButton(filtered)
@@ -1094,7 +1092,7 @@ private struct SyncNote: View {
     if library.isRefreshing {
       HStack(spacing: 8) {
         ProgressView().controlSize(.mini)
-        Text(library.status).font(.subheadline).textCase(nil)
+        Text(library.activity).font(.subheadline).textCase(nil)
           .foregroundStyle(Palette.secondaryText)
       }
     }

@@ -13,10 +13,15 @@ enum ReviewPrompt {
     Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
   }
 
-  static func recordCompletedTrack(defaults: UserDefaults = LibraryStorage.defaults) {
-    let completed = defaults.integer(forKey: countKey)
-    guard completed < threshold else { return }
-    defaults.set(completed + 1, forKey: countKey)
+  /// Counts only while a prompt is allowed, so an update never opens with one: its own tracks
+  /// have to finish first.
+  static func recordCompletedTrack(
+    defaults: UserDefaults = LibraryStorage.defaults,
+    version: String = currentVersion,
+    now: Date = Date()
+  ) {
+    guard isAllowed(defaults: defaults, version: version, now: now) else { return }
+    defaults.set(defaults.integer(forKey: countKey) + 1, forKey: countKey)
   }
 
   static func consumePromptIfEligible(
@@ -25,16 +30,24 @@ enum ReviewPrompt {
     now: Date = Date(),
     isolated: Bool = LibraryStorage.isolated
   ) -> Bool {
-    guard !isolated, !version.isEmpty else { return false }
-    guard defaults.integer(forKey: countKey) >= threshold else { return false }
+    guard !isolated, defaults.integer(forKey: countKey) >= threshold,
+      isAllowed(defaults: defaults, version: version, now: now)
+    else { return false }
+    defaults.removeObject(forKey: countKey)
+    defaults.set(version, forKey: lastVersionKey)
+    defaults.set(now, forKey: lastDateKey)
+    return true
+  }
+
+  /// Once per version, and not again within the cooldown.
+  private static func isAllowed(defaults: UserDefaults, version: String, now: Date) -> Bool {
+    guard !version.isEmpty else { return false }
     if defaults.string(forKey: lastVersionKey) == version { return false }
     if let lastDate = defaults.object(forKey: lastDateKey) as? Date,
       now.timeIntervalSince(lastDate) < cooldown
     {
       return false
     }
-    defaults.set(version, forKey: lastVersionKey)
-    defaults.set(now, forKey: lastDateKey)
     return true
   }
 }

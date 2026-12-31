@@ -47,9 +47,12 @@ struct FoldertoneApp: App {
         .onChange(of: library.tracks, initial: true) {
           player.reconcile(with: library.tracks, playlists: library.playlists)
         }
+        // A song another source still holds can leave a playlist without changing the tracks.
+        .onChange(of: library.playlists) {
+          player.reconcile(with: library.tracks, playlists: library.playlists)
+        }
         .onChange(of: library.isRefreshing) {
           guard !library.isRefreshing else { return }
-          player.reconcile(with: library.tracks, playlists: library.playlists)
           let protected = Set(
             [player.current?.filename, player.current?.artworkFilename].compactMap { $0 })
           Task { await library.cleanupCache(keeping: protected) }

@@ -20,6 +20,10 @@ final class MusicPlayer {
   @ObservationIgnored private var observation: NSKeyValueObservation?
   @ObservationIgnored private var itemObservation: NSKeyValueObservation?
   @ObservationIgnored private var endObserver: NSObjectProtocol?
+  @ObservationIgnored private var rateObserver: NSObjectProtocol?
+  @ObservationIgnored private var interruptionObserver: NSObjectProtocol?
+  /// Set only when a call or another app stopped the music, never when the person paused it.
+  @ObservationIgnored private var wasInterrupted = false
   @ObservationIgnored private let log = Logger(subsystem: Logger.subsystem, category: "Playback")
 
   init() {
@@ -48,6 +52,24 @@ final class MusicPlayer {
         ReviewPrompt.recordCompletedTrack()
         self.completedTracksCount += 1
         self.next(automatically: true)
+      }
+    }
+    let reasonKey = AVPlayer.rateDidChangeReasonKey
+    rateObserver = NotificationCenter.default.addObserver(
+      forName: AVPlayer.rateDidChangeNotification, object: nil, queue: .main
+    ) { [weak self] note in
+      let reason = note.userInfo?[reasonKey] as? AVPlayer.RateDidChangeReason
+      Task { @MainActor in self?.wasInterrupted = reason == .audioSessionInterrupted }
+    }
+    interruptionObserver = NotificationCenter.default.addObserver(
+      forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
+    ) { [weak self] note in
+      let options = note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0
+      guard AVAudioSession.InterruptionOptions(rawValue: options).contains(.shouldResume)
+      else { return }
+      Task { @MainActor in
+        guard let self, self.wasInterrupted else { return }
+        self.resume()
       }
     }
     let commands = MPRemoteCommandCenter.shared()
@@ -182,7 +204,10 @@ final class MusicPlayer {
       updateNowPlaying()
     }
   }
-  func pause() { player.pause() }
+  func pause() {
+    wasInterrupted = false
+    player.pause()
+  }
   func resume() {
     guard let current else { return }
     do {

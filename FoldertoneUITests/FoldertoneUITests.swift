@@ -242,9 +242,10 @@ final class FoldertoneUITests: XCTestCase {
     guard let folder = ProcessInfo.processInfo.environment["FOLDERTONE_SCREENSHOT_FOLDER"] else {
       throw XCTSkip("Run through scripts/capture-screenshots.sh")
     }
+    // The waits are generous: a busy Mac must not cost a capture.
     let app = launch("--empty-library", "--library-folder", folder)
-    // Play All only after the whole folder is indexed, so it starts from the first track.
-    XCTAssertTrue(app.staticTexts["Up to date"].waitForExistence(timeout: 30))
+    // Songs appear together, once the whole folder is indexed.
+    XCTAssertTrue(app.buttons["playAll"].waitForExistence(timeout: 60))
     let fixtures = ProcessInfo.processInfo.environment["FOLDERTONE_SCREENSHOT_FIXTURES"]
     if fixtures != nil {
       app.buttons["playlistPicker"].tap()
@@ -253,10 +254,10 @@ final class FoldertoneUITests: XCTestCase {
     }
     app.buttons["playAll"].tap()
     let mini = app.buttons["openPlayer"]
-    XCTAssertTrue(mini.waitForExistence(timeout: 10))
+    XCTAssertTrue(mini.waitForExistence(timeout: 60))
     expectation(
       for: NSPredicate(format: "label == %@", "Pause"), evaluatedWith: app.buttons["miniPlayPause"])
-    waitForExpectations(timeout: 15)
+    waitForExpectations(timeout: 60)
     attach(app, name: "library")
     if let fixtures {
       let root = URL(fileURLWithPath: fixtures)
@@ -265,28 +266,32 @@ final class FoldertoneUITests: XCTestCase {
       try FileManager.default.copyItem(at: root.appending(path: "Blue Hour.mp3"), to: added)
       app.activate()
       let song = app.buttons["track-Blue Hour"]
-      XCTAssertTrue(song.waitForExistence(timeout: 40))
+      XCTAssertTrue(song.waitForExistence(timeout: 60))
       song.tap()
       sleep(2)
       attach(app, name: "new-song")
     }
-    mini.tap()
-    XCTAssertTrue(app.navigationBars["Now Playing"].waitForExistence(timeout: 5))
-    sleep(2)
-    attach(app, name: "player")
-    app.buttons["closePlayer"].tap()
-    let album = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'album-'"))
-      .firstMatch
-    XCTAssertTrue(album.waitForExistence(timeout: 5))
-    album.tap()
-    XCTAssertTrue(app.buttons["albumArtist"].waitForExistence(timeout: 5))
-    sleep(2)
-    attach(app, name: "album")
+    let albums = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'album-'"))
+    XCTAssertTrue(albums.firstMatch.waitForExistence(timeout: 60))
+    // Two albums with other colors, when the folder holds as many.
+    for (name, index) in [("album", 2), ("player", 1)] {
+      albums.element(boundBy: min(index, albums.count - 1)).tap()
+      XCTAssertTrue(app.buttons["albumArtist"].waitForExistence(timeout: 60))
+      app.buttons["playAll"].tap()
+      sleep(3)
+      if name == "player" {
+        mini.tap()
+        XCTAssertTrue(app.navigationBars["Now Playing"].waitForExistence(timeout: 60))
+        sleep(2)
+      }
+      attach(app, name: name)
+      if name == "album" { app.buttons["BackButton"].tap() }
+    }
     if let fixtures {
       let formats = URL(fileURLWithPath: fixtures).appending(path: "Audio Formats")
       app.terminate()
       launch("--empty-library", "--library-folder", formats.path, into: app)
-      XCTAssertTrue(app.staticTexts["Up to date"].waitForExistence(timeout: 30))
+      XCTAssertTrue(app.buttons["playAll"].waitForExistence(timeout: 60))
       app.buttons["playlistPicker"].tap()
       app.buttons["Audio Formats"].tap()
       attach(app, name: "formats")
