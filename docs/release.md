@@ -42,7 +42,7 @@ An Account Holder or Admin completes these once:
 
 ## Listing
 
-The `promotionalText` field records the copy in App Store Connect. The release script leaves it unchanged.
+Each release syncs `promotionalText` from every locale to App Store Connect. Each translation is required and can contain up to 170 characters. Update the locale file first to keep a change made in App Store Connect.
 
 The App Store page lives in `metadata/`: `metadata/locales/<locale>.json` holds the name, subtitle, description, keywords and promotional text of each App Store Connect locale, with `en-US.json` as the source the translations follow, and `metadata/whats-new.json` holds the release notes of every locale but en-US, whose notes come from the tag. `scripts/asc.py` writes all of them at release; there is no other copy of the page text. The app's Kazakh, Lithuanian and Hong Kong Chinese have no App Store locale of their own (Hong Kong reads `zh-Hant`), and the English storefronts other than the U.S. show `en-US`. The locale codes of the eleven languages App Store Connect added on 2026-03-31 (`bn-BD`, `gu-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `or-IN`, `pa-IN`, `sl-SI`, `ta-IN`, `te-IN`, `ur-PK`) come from fastlane's list; App Store Connect accepted all of them with 1.4.1.
 

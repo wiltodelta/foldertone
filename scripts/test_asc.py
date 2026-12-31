@@ -69,7 +69,7 @@ def metadata(tmp_path, monkeypatch):
     directory = tmp_path / "metadata"
     (directory / "locales").mkdir(parents=True)
     for locale in ("en-US", "ru"):
-        page = {"name": "Foldertone", "subtitle": "Sub " + locale, "description": "Text", "keywords": "a,b"}
+        page = {"name": "Foldertone", "subtitle": "Sub " + locale, "description": "Text", "keywords": "a,b", "promotionalText": "Promo " + locale}
         (directory / "locales" / f"{locale}.json").write_text(json.dumps(page))
     (directory / "whats-new.json").write_text(json.dumps({"version": "1.2.0", "notes": {"ru": "Заметки"}}))
     monkeypatch.setattr(asc, "METADATA", directory)
@@ -116,6 +116,7 @@ def test_whats_new_only_after_first_version(monkeypatch, metadata, client_factor
         if "appStoreVersionLocalizations" in path
     }
     assert set(pages) == {"en-US", "ru"}
+    assert {locale: page["promotionalText"] for locale, page in pages.items()} == {"en-US": "Promo en-US", "ru": "Promo ru"}
     expected = {"en-US": "Notes", "ru": "Заметки"} if earlier_versions else {"en-US": None, "ru": None}
     assert {locale: page.get("whatsNew") for locale, page in pages.items()} == expected
 
@@ -143,6 +144,7 @@ def test_unchanged_locale_is_not_rewritten(monkeypatch, metadata, client_factory
         "description": "Text",
         "keywords": "a,b",
         "whatsNew": "Notes",
+        "promotionalText": "Promo en-US",
         "supportUrl": asc.SUPPORT_URL,
         "marketingUrl": asc.MARKETING_URL,
     }
@@ -153,12 +155,20 @@ def test_unchanged_locale_is_not_rewritten(monkeypatch, metadata, client_factory
     assert ("POST", "/v1/appStoreVersionLocalizations") in calls
 
 
-@pytest.mark.parametrize("problem", ["stale notes", "missing notes", "long subtitle"])
+@pytest.mark.parametrize("problem", ["stale notes", "missing notes", "long subtitle", "long promo", "missing promo"])
 def test_bad_metadata_is_refused_before_writing(monkeypatch, metadata, client_factory, problem):
     if problem == "stale notes":
         (metadata / "whats-new.json").write_text(json.dumps({"version": "1.1.0", "notes": {"ru": "x"}}))
     elif problem == "missing notes":
         (metadata / "whats-new.json").write_text(json.dumps({"version": "1.2.0", "notes": {}}))
+    elif problem.endswith("promo"):
+        path = metadata / "locales" / "ru.json"
+        page = json.loads(path.read_text())
+        if problem == "long promo":
+            page["promotionalText"] = "x" * 171
+        else:
+            del page["promotionalText"]
+        path.write_text(json.dumps(page))
     else:
         page = {"name": "Foldertone", "subtitle": "x" * 31, "description": "Text", "keywords": "a"}
         (metadata / "locales" / "ru.json").write_text(json.dumps(page))
